@@ -1,3 +1,5 @@
+<img src="docs/images/agent-youtube-scraper.png" alt="A private desk: the agent built and started a YouTube transcript search site" width="50%" align="right">
+
 # tempdesk
 
 Throwaway desktops for a small trusted group, behind its own WireGuard. Everything fits in one 16 GiB
@@ -14,8 +16,6 @@ The desk is restored from a RAM snapshot in under a second and streamed into the
 desk sends all its traffic through Tor. When the desk ends (by the user, an admin, sign-out or idle time),
 it is deleted with everything in it.
 
-![The desks board](docs/images/user-board.png)
-
 - **Only WireGuard is exposed.** The sign-in pages, the apps and the desks are reachable only through the
   tunnel. Each person can have up to three devices.
 - **Stock software for everything but the desks.** authentik (SSO, invitations, TOTP, the app homepage),
@@ -26,6 +26,8 @@ it is deleted with everything in it.
   microVMs, the session proxy and the per-user LLM keys.
 - **No phone-home.** An idle desk sends no packets. Telemetry, update checks and background connections
   of the guest software are off.
+
+<img src="docs/images/user-board.png" alt="The desks board" width="50%" align="right">
 
 ## Documentation
 

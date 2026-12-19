@@ -58,6 +58,58 @@ RUN mkdir -p /tmp/xptheme && tar -xzf /dl/xptheme/windows-xp.tar.gz -C /tmp/xpth
  && sh /tmp/xp-look/install.sh /tmp/xptheme /tmp/xp-look && rm -rf /tmp/xptheme /tmp/xp-look \
  && apt-get purge -y librsvg2-bin
 
+# Research tools for the agent (the osint-tools skill): the pinned, checked downloads of guest/fetch.sh, and Python
+# tools installed with uv into /opt/tempdesk-tools (versions and dependency date in versions.env), with their
+# commands in /usr/local/bin. When one stops working (sites change; yt-dlp most often), the agent installs a newer
+# one into its home with the skill's get.py. python3-venv and pip let the agent make venvs in its task folders.
+# trafilatura's default User-Agent names trafilatura and its GitHub page; it is replaced with a common browser's.
+ARG NODE_VERSION
+ARG PYTOOLS
+ARG PYTOOLS_EXCLUDE_NEWER
+ARG PLAYWRIGHT_MCP_VERSION
+ARG PATCHRIGHT_VERSION
+RUN apt-get install -y python3-venv python3-pip poppler-utils fonts-noto-cjk \
+ && tar -xzf /dl/tools/uv-x86_64-unknown-linux-gnu.tar.gz -C /usr/local/bin --strip-components=1 \
+      uv-x86_64-unknown-linux-gnu/uv uv-x86_64-unknown-linux-gnu/uvx \
+ && mkdir -p /tmp/t /opt/tempdesk-tools && tar -xzf /dl/tools/c2patool-v*-x86_64-unknown-linux-gnu.tar.gz -C /tmp/t \
+ && install -m 0755 "$(find /tmp/t -name c2patool -type f | head -1)" /usr/local/bin/c2patool \
+ && python3 -m zipfile -e /dl/tools/subfinder_*_linux_amd64.zip /tmp/t/sf && install -m 0755 /tmp/t/sf/subfinder /usr/local/bin/subfinder \
+ && python3 -m zipfile -e /dl/tools/deno-x86_64-unknown-linux-gnu.zip /tmp/t/deno && install -m 0755 /tmp/t/deno/deno /usr/local/bin/deno \
+ && mkdir -p /opt/node && tar -xJf /dl/node/node-v$NODE_VERSION-linux-x64.tar.xz -C /opt/node --strip-components=1 \
+ && ln -s /opt/node/bin/node /opt/node/bin/npm /opt/node/bin/npx /usr/local/bin/ \
+ && mkdir -p /opt/node/etc && printf 'update-notifier=false\nfund=false\naudit=false\n' > /opt/node/etc/npmrc \
+ && tar -xzf /dl/tools/Image-ExifTool-*.tar.gz -C /opt/tempdesk-tools \
+ && ln -s /opt/tempdesk-tools/Image-ExifTool-*/exiftool /usr/local/bin/exiftool \
+ && export UV_TOOL_DIR=/opt/tempdesk-tools/uv UV_TOOL_BIN_DIR=/usr/local/bin UV_PYTHON=/usr/bin/python3 \
+      UV_PYTHON_DOWNLOADS=never UV_EXCLUDE_NEWER="$PYTOOLS_EXCLUDE_NEWER" UV_CACHE_DIR=/tmp/uvcache \
+ && for t in $PYTOOLS; do uv tool install "$t"; done \
+ && f=$(echo /opt/tempdesk-tools/uv/trafilatura/lib/python3*/site-packages/trafilatura/downloads.py) \
+ && sed -i 's|^USER_AGENT = "trafilatura/.*|USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0"|' "$f" \
+ && grep -q '^USER_AGENT = "Mozilla/' "$f" \
+ && rm -rf /tmp/t /tmp/uvcache \
+ && node --version && npm --version && exiftool -ver && c2patool --version && deno --version | head -1 && pdftotext -v 2>&1 | head -1 && subfinder -version 2>&1 | tail -1 && yt-dlp --version \
+ && maigret --version && sherlock --version && trafilatura --version && mcp-server-fetch --help >/dev/null \
+ && mcp-server-time --help >/dev/null && markitdown-mcp --help >/dev/null \
+ && du -sh /opt/tempdesk-tools
+
+# The agent's browser and search MCP server (guest/agent-tools):
+# nodriver drives a second Brave on the desk's display, @playwright/mcp attaches to it for clicks and typing, and
+# the metasearch package searches many engines. Exact pins in requirements.txt, wheels only.
+COPY agent-tools/ /tmp/agent-tools/
+RUN export UV_PYTHON_DOWNLOADS=never UV_CACHE_DIR=/tmp/uvcache UV_EXCLUDE_NEWER="$PYTOOLS_EXCLUDE_NEWER" \
+ && uv venv /opt/tempdesk-tools/agent --python /usr/bin/python3 \
+ && uv pip install --python /opt/tempdesk-tools/agent/bin/python --only-binary :all: -r /tmp/agent-tools/requirements.txt \
+ && uv pip install --python /opt/tempdesk-tools/agent/bin/python --no-deps /tmp/agent-tools \
+ && ln -s /opt/tempdesk-tools/agent/bin/tempdesk-browser-mcp /usr/local/bin/ \
+ && mkdir -p /opt/tempdesk-tools/playwright-mcp && cd /opt/tempdesk-tools/playwright-mcp \
+ && printf '%s\n' '{"name": "tempdesk-playwright-mcp", "private": true,' \
+      "\"overrides\": {\"playwright-core\": \"npm:patchright-core@$PATCHRIGHT_VERSION\", \"playwright\": \"npm:patchright@$PATCHRIGHT_VERSION\"}}" > package.json \
+ && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-fund --no-audit --omit=dev "@playwright/mcp@$PLAYWRIGHT_MCP_VERSION" \
+ && node -e "const v=require('playwright-core/package.json'); if (v.name !== 'patchright-core') process.exit(1); console.log(v.name, v.version)" \
+ && rm -rf /tmp/agent-tools /tmp/uvcache \
+ && /opt/tempdesk-tools/agent/bin/python -c "import tempdesk_browser.server, tempdesk_metasearch" \
+ && du -sh /opt/tempdesk-tools/agent /opt/tempdesk-tools/playwright-mcp
+
 # User, our files, services
 RUN useradd -m -u 1000 -s /bin/bash desk
 COPY rootfs/files/ /

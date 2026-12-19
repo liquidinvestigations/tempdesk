@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transcript search</title>
+<style>
+  /* A plain, readable base: system fonts, light background, one accent colour, a 4/8 px spacing scale. */
+  :root {
+    --text: #1d1f23; --muted: #5d636e; --line: #d9dce1; --bg: #ffffff; --bg-soft: #f5f6f8;
+    --accent: #0b57d0; --mark: #fff1a8; --error: #b3261e;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.5;
+    color: var(--text); background: var(--bg);
+  }
+  body { margin: 0; }
+  main { max-width: 52rem; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .lede { color: var(--muted); margin: 0 0 24px; }
+  form { display: flex; gap: 8px; margin-bottom: 8px; }
+  label.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  input[type=search] { flex: 1; font: inherit; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; }
+  input[type=search]:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button { font: inherit; padding: 8px 16px; border: 1px solid var(--accent); border-radius: 4px;
+           background: var(--accent); color: #fff; cursor: pointer; }
+  button.secondary { background: var(--bg); color: var(--accent); }
+  .status { color: var(--muted); font-size: 0.9rem; margin: 8px 0 24px; min-height: 1.5em; }
+  .status.error { color: var(--error); }
+  ol.results { list-style: none; padding: 0; margin: 0; }
+  ol.results > li { padding: 16px 0; border-top: 1px solid var(--line); }
+  .result-title { font-size: 1.05rem; font-weight: 600; margin: 0; }
+  .result-title a { color: var(--text); text-decoration: none; }
+  .result-title a:hover { text-decoration: underline; }
+  .status button.secondary { padding: 2px 8px; margin-left: 8px; font-size: 0.9rem; }
+  .meta { color: var(--muted); font-size: 0.9rem; margin: 2px 0 8px; }
+  .hits { margin: 0; padding: 0; list-style: none; }
+  .hits li { display: grid; grid-template-columns: 4.5rem 1fr; gap: 8px; padding: 2px 0; }
+  .hits a { color: var(--accent); font-variant-numeric: tabular-nums; text-decoration: none; }
+  mark { background: var(--mark); color: inherit; padding: 0 1px; }
+  .empty { padding: 24px; background: var(--bg-soft); border-radius: 4px; color: var(--muted); }
+  @media (prefers-color-scheme: dark) {
+    :root { --text: #e6e7e9; --muted: #a3a8b1; --line: #3a3e45; --bg: #17191c; --bg-soft: #202328; --accent: #8ab4f8; --mark: #5c4d00; }
+    button { color: #17191c; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Transcript search</h1>
+  <p class="lede">Find where a word is said in YouTube videos. Click a time to open the video at that moment.</p>
+
+  <form role="search" action="#" onsubmit="event.preventDefault()">
+    <label class="visually-hidden" for="q">Search words</label>
+    <input id="q" name="q" type="search" value="surveillance" autocomplete="off" required>
+    <button type="submit">Search</button>
+  </form>
+  <p class="status" role="status">20 videos, 37 matches. Results from 2 hours ago. <button class="secondary" type="button">Search again</button></p>
+
+  <ol class="results">
+    <li>
+      <h2 class="result-title"><a href="https://www.youtube.com/watch?v=VIDEO_ID">Who was listening? Greece's Predator wiretap scandal</a></h2>
+      <p class="meta">Red Stickman History · 12:23 · 3 matches</p>
+      <ul class="hits">
+        <li><a href="https://youtu.be/VIDEO_ID?t=95">1:35</a><span>the state <mark>surveillance</mark> service had approved the request</span></li>
+        <li><a href="https://youtu.be/VIDEO_ID?t=412">6:52</a><span>a second <mark>surveillance</mark> system, sold privately</span></li>
+      </ul>
+    </li>
+    <li>
+      <h2 class="result-title"><a href="https://www.youtube.com/watch?v=VIDEO_ID2">He testified the intelligence service operated the system</a></h2>
+      <p class="meta">Pillar News · 0:11 · no transcript available</p>
+    </li>
+  </ol>
+
+  <!-- Empty state, shown instead of the list when nothing matched: -->
+  <p class="empty" hidden>No video in the results says "surveillance". Try another word or a shorter phrase.</p>
+</main>
+</body>
+</html>

@@ -468,6 +468,10 @@ One image for every desk: [guest/](../guest/), built by `desks/guest-push.sh` in
 | Browsers | Brave is the default, Firefox ESR is in the start menu. Both have uBlock Origin from the image, DuckDuckGo search, and memory-saving settings |
 | Office and media | LibreOffice Writer, Calc and Impress; pandoc; ffmpeg |
 | Agent | Interpreter Workstation (Open Interpreter's desktop app), open in the snapshot, with its Linux computer-use driver |
+| Research tools | Python with venv and pip; Node.js 24 with npm; ExifTool, c2patool, subfinder and uv from pinned, checksum-verified downloads ([versions.env](../guest/versions.env)); yt-dlp, maigret, sherlock, trafilatura and mcp-server-fetch installed with uv at fixed versions into `/opt/tempdesk-tools`. When a site change breaks one (yt-dlp first), the agent installs the current release into its home with the osint-tools skill |
+| Skills | in `~/.openinterpreter/skills/` ([guest/rootfs/files/home/desk/.openinterpreter/skills/](../guest/rootfs/files/home/desk/.openinterpreter/skills/)): `osint-investigation` (method, ethics, case folders, evidence ledger) and one `osint-*` skill per source family (web search and pages, archives, social media, YouTube, news, domains and IPs, companies and records, academic literature, media forensics, geolocation, aircraft and ships), `osint-tor` (what blocks Tor exits, onion mirrors, archived copies), `osint-tools`, `software-python` and `ui-design`. Each has a SKILL.md, standard-library scripts and worked examples; every script was run directly and from a private desk over Tor |
+| MCP servers | `tempdesk-browser` ([guest/agent-tools](../guest/agent-tools/)): `web_search` over many engines at once, `read_page` and `browser_*` tools in the agent browser, a second Brave on the desk's screen driven by nodriver, with `@playwright/mcp` on Patchright (no `Runtime.enable`) for clicks and typing. `read_page` runs its scripts in an isolated world of the page and clicks a Cloudflare Turnstile checkbox with the X pointer; a page that stays on a check comes back blocked, with the other routes to its text. `tempdesk-osint` ([tempdesk-osint-mcp](../guest/rootfs/files/usr/local/bin/tempdesk-osint-mcp)): every OSINT script as a tool; `fetch` ([tempdesk-fetch-mcp](../guest/rootfs/files/usr/local/bin/tempdesk-fetch-mcp)): a page as markdown; `time` and `markitdown`. All in `mcpServers` of the app's [config.json](../guest/rootfs/files/home/desk/.config/Interpreter/config.json): the app starts its runtime with `mcp_servers={}` and runs MCP servers itself |
+| Agent instructions | the app's custom instructions (in [config.json](../guest/rootfs/files/home/desk/.config/Interpreter/config.json)) describe the desk, its users and how to work (unattended until the task is done or every route has failed, one folder per task on the desktop, passive research, nothing that identifies the person or the desk in requests, cite sources, plain language); the longer [desk guide](../guest/rootfs/files/usr/share/tempdesk/agent/desk-guide.md) lists what is installed, the network, and the reference material |
 | LLM endpoint | `tempdesk-llm-proxy` on 127.0.0.1:8781. For every request it reads the URL, model and key that arrived through MMDS, so the key is never in the snapshot and the app needs no restart |
 
 **The agent works without approval prompts.** Computer use, browser control, shell and files are all
@@ -540,11 +544,14 @@ The root VM has 16 GiB of RAM:
 
 - **Talos, Kubernetes and the platform** use about 3.5 GiB, which leaves about 12.4 GiB available with no
   desk running.
-- **3 desks of 3.5 GiB.** A desk's RAM is a cap that only grows as the guest writes: an idle desk shares
-  most pages with the snapshot (about 0.9 GiB of its own), and a working one uses 2–2.6 GiB.
-- **Worst case:** three desks with every page written take about 10.6 GiB, and the node still has about
-  1.8 GiB free. Admission keeps the 768 MiB reserve on top of that.
-- **Alternative sizing:** `SLOTS=2` with `DESK_MEMORY_MIB=5120` gives fewer, larger desks.
+- **2 desks of 5 GiB.** A desk's RAM is a cap that only grows as the guest writes: an idle desk shares
+  most pages with the snapshot. Next to Brave and the agent app, a working desk runs the agent's MCP
+  servers (about 0.5 GiB, started in the snapshot) and, while the agent browses, a second Brave for the
+  agent with its Playwright (Patchright) sidecar (about 0.7–0.9 GiB): about 3.5–4 GiB in use.
+- **Worst case:** two desks with every page written take 10 GiB, and the node still has about 2.4 GiB
+  free. Admission keeps the 768 MiB reserve on top of that.
+- **Alternative sizing:** `SLOTS=3` with `DESK_MEMORY_MIB=3584` gives three smaller desks, which swap
+  while the agent browser runs.
 
 
 ```mermaid
@@ -552,33 +559,30 @@ flowchart LR
     subgraph ram["Root VM RAM: 16 GiB"]
         direction TB
         plat["Talos, Kubernetes, platform<br/>about 3.5 GiB"]
-        d1["desk 1: cap 3.5 GiB"]
-        d2["desk 2: cap 3.5 GiB"]
-        d3["desk 3: cap 3.5 GiB"]
-        res["free in the worst case<br/>about 1.8 GiB (admission keeps 768 MiB)"]
+        d1["desk 1: cap 5 GiB"]
+        d2["desk 2: cap 5 GiB"]
+        res["free in the worst case<br/>about 2.4 GiB (admission keeps 768 MiB)"]
         shared[("snapshot pages,<br/>shared page cache")]
-        shared -.-> d1 & d2 & d3
+        shared -.-> d1 & d2
     end
     subgraph disk["Root VM disk: 70 GiB"]
         direction TB
-        eph["EPHEMERAL 24 GiB<br/>images, logs, guest, snapshot, jails"]
-        lp["local-path-provisioner: the rest<br/>PVCs + tempdesk-swap/"]
+        eph["EPHEMERAL 24 GiB<br/>images, logs"]
+        lp["local-path-provisioner: the rest<br/>PVCs, tempdesk-data/, tempdesk-swap/"]
         sw1["desk 1 swap 8 GiB<br/>(ciphertext)"]
         sw2["desk 2 swap 8 GiB"]
-        sw3["desk 3 swap 8 GiB"]
-        lp --- sw1 & sw2 & sw3
+        lp --- sw1 & sw2
     end
     d1 -.->|"zswap, then dm-crypt"| sw1
     d2 -.-> sw2
-    d3 -.-> sw3
 ```
 
 The root VM's disk is 70 GiB:
 
 | Volume | Size | Holds |
 |---|---|---|
-| EPHEMERAL | 24 GiB | containerd images, pod logs, the guest artifact, the snapshot, the desks' jails |
-| `local-path-provisioner` | the rest (about 45 GB) | PVCs: registry, authentik's database, wg-portal, VictoriaMetrics; and the desks' swap files (`tempdesk-swap/`, 8 GiB each) |
+| EPHEMERAL | 24 GiB | containerd images, pod logs |
+| `local-path-provisioner` | the rest (about 45 GB) | PVCs: registry, authentik's database, wg-portal, VictoriaMetrics; the desks' data (`tempdesk-data/`: guest artifacts, the warm snapshot, jails, settings) and swap files (`tempdesk-swap/`, 8 GiB each) |
 
 Growing the disk grows the second volume ([operations.md](operations.md#grow-the-root-vms-disk)).
 
@@ -588,7 +592,7 @@ Growing the disk grows the second volume ([operations.md](operations.md#grow-the
 |---|---|
 | `config.env` ([example](../config.env.example)) | domain, Cloudflare token, WireGuard endpoint, LLM upstream, first admin, time zone, test accounts |
 | `tempdesk.env` on the host ([example](../hosting/tempdesk.env.example)) | interfaces and addresses, the VM's disk, CPUs and RAM |
-| [desks/deploy/desks.yaml](../desks/deploy/desks.yaml) | `SLOTS` (3), `DESK_MEMORY_MIB` (3584), `DESK_VCPUS` (2), `DESKS_PER_USER` (2), `IDLE_MINUTES` (15, the default; admins change it in the app), `SWAP_MIB` (8192), `DISK_RESERVE_MIB` (2048) |
+| [desks/deploy/desks.yaml](../desks/deploy/desks.yaml) | `SLOTS` (2), `DESK_MEMORY_MIB` (5120), `DESK_VCPUS` (2), `DESKS_PER_USER` (2), `IDLE_MINUTES` (15, the default; admins change it in the app), `SWAP_MIB` (8192), `DISK_RESERVE_MIB` (2048) |
 | [platform/values/tempdesk-llm.yaml.gotmpl](../platform/values/tempdesk-llm.yaml.gotmpl) | LLM token limits |
 | [platform/values/wg-portal.yaml.gotmpl](../platform/values/wg-portal.yaml.gotmpl) | WireGuard devices per person (`limit_additional_user_peers`: 2, so 3 in total) |
 

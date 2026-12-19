@@ -5,7 +5,9 @@ set -eu
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 . "$repo/guest/versions.env"
 out=$repo/tmp/guest-out; work=$repo/tmp/guest-build/rootfs; mkdir -p "$out" "$work"
-podman build --build-arg DEBIAN_IMAGE="$DEBIAN_IMAGE" -v "$repo/tmp/guest-dl:/dl:ro" \
+podman build --build-arg DEBIAN_IMAGE="$DEBIAN_IMAGE" --build-arg NODE_VERSION="$NODE_VERSION" --build-arg PYTOOLS="$PYTOOLS" \
+  --build-arg PYTOOLS_EXCLUDE_NEWER="$PYTOOLS_EXCLUDE_NEWER" \
+  --build-arg PLAYWRIGHT_MCP_VERSION="$PLAYWRIGHT_MCP_VERSION" --build-arg PATCHRIGHT_VERSION="$PATCHRIGHT_VERSION" -v "$repo/tmp/guest-dl:/dl:ro" \
   -v "$out/cua-driver:/built/cua-driver:ro" \
   -t localhost/tempdesk-rootfs:latest -f "$repo/guest/rootfs/Containerfile" "$repo/guest"
 podman rm -f tempdesk-rootfs-export >/dev/null 2>&1 || true

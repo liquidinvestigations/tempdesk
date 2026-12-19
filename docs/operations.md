@@ -50,6 +50,30 @@ kubectl get pods -A
 `desks exec` types the command into the desk's serial console as root. Use it for diagnosis only: the
 desk belongs to its owner.
 
+## Free disk space
+
+The local-path volume holds the registry, the desks' data (guests and the warm snapshot) and one swap
+file of `SWAP_MIB` per running desk. A desk does not start when its swap file would leave less than
+`DISK_RESERVE_MIB` free ("no disk space free for another desk's swap"). Two things grow with every
+release:
+
+- **The registry** keeps every guest (about 1.8 GB each) and desks image that was pushed. Delete the
+  tags that are not deployed, then wait: zot frees the blobs on its next garbage collection, up to about
+  two hours later (a 1 h delay, then an hourly run).
+
+  ```sh
+  . platform/config.sh
+  oras repo tags --registry-config "$D/registry-auth.json" "$REGISTRY/tempdesk/guest"
+  oras manifest delete --registry-config "$D/registry-auth.json" --force "$REGISTRY/tempdesk/guest:g<old>"
+  ```
+
+  A delete removes the manifest, with every tag that points to the same digest: an image built twice
+  from the same sources has two tags and one digest. Check the deployed tag still exists afterwards
+  (`oras repo tags`), and push it again (`desks/build.sh`, `desks/guest-push.sh`) if not.
+- **The desks' data** keeps the previous guest after a new one is deployed. With no desk running, remove
+  `/var/lib/tempdesk/guest/g<old>` and `/var/lib/tempdesk/snap/g<old>` in the desks container
+  (`kubectl -n desks exec deploy/desks -c desks -- rm -rf ...`).
+
 ## The host
 
 ```sh

@@ -1,0 +1,141 @@
+#!/usr/bin/python3 -I
+"""MCP server (stdio) for the desk's OSINT skill pack.
+
+Every script in ~/.openinterpreter/skills/osint-*/scripts/*.py becomes one tool, `osint_<script>` (for
+example osint_yt, osint_wayback, osint_net). A tool takes {"args": ["subcommand", "--flag", "value", ...]},
+runs `python3 -I <script> <args>` and returns its JSON output. The tool's description is the script's own
+--help, so the model sees the subcommands. `osint_help` returns the --help of one subcommand.
+
+The same scripts are documented in each skill's SKILL.md and work from the shell too. Standard library only;
+the protocol is newline-delimited JSON-RPC 2.0 on stdin/stdout (MCP stdio transport).
+"""
+import glob
+import json
+import os
+import subprocess
+import sys
+
+SKILLS = os.environ.get("TEMPDESK_SKILLS", "/home/desk/.openinterpreter/skills")
+TIMEOUT = 600  # seconds; Tor is slow and some sources rate-limit
+MAX_OUT = 60000  # characters returned to the model; the rest is saved to a file
+SPILL_DIR = "/home/desk/Desktop/.osint-mcp-output"
+
+
+def discover():
+    tools = {}
+    for path in sorted(glob.glob(os.path.join(SKILLS, "osint-*", "scripts", "*.py"))):
+        name = "osint_" + os.path.splitext(os.path.basename(path))[0].replace("-", "_")
+        if name in tools:
+            continue
+        skill = path.split(os.sep)[-3]
+        try:
+            helptext = subprocess.run([sys.executable, "-I", path, "--help"], capture_output=True,
+                                      text=True, timeout=20).stdout.strip()
+        except Exception:
+            helptext = ""
+        tools[name] = {"path": path, "skill": skill, "help": helptext}
+    return tools
+
+
+def tool_list(tools):
+    out = []
+    for name, t in tools.items():
+        out.append({
+            "name": name,
+            "description": (f"Script of the {t['skill']} skill (read {os.path.dirname(os.path.dirname(t['path']))}"
+                            f"/SKILL.md first). Pass the command line as args, e.g. [\"subcommand\", \"value\", "
+                            f"\"--option\", \"x\"]. Output is JSON.\n\n{t['help']}")[:4000],
+            "inputSchema": {
+                "type": "object",
+                "properties": {"args": {"type": "array", "items": {"type": "string"},
+                                        "description": "command-line arguments: subcommand first"}},
+                "required": ["args"],
+            },
+        })
+    out.append({
+        "name": "osint_help",
+        "description": "Show the --help of one OSINT script or one of its subcommands, e.g. "
+                       "{\"tool\": \"osint_yt\", \"subcommand\": \"transcript\"}.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"tool": {"type": "string"}, "subcommand": {"type": "string"}},
+            "required": ["tool"],
+        },
+    })
+    return out
+
+
+def run(tools, name, arguments):
+    if name == "osint_help":
+        t = tools.get(arguments.get("tool", ""))
+        if not t:
+            return f"unknown tool; available: {', '.join(tools)}", True
+        argv = [arguments["subcommand"], "--help"] if arguments.get("subcommand") else ["--help"]
+    else:
+        t = tools.get(name)
+        if not t:
+            return f"unknown tool {name}", True
+        argv = arguments.get("args") or []
+        if not isinstance(argv, list) or not all(isinstance(a, str) for a in argv):
+            return "args must be a list of strings", True
+    try:
+        p = subprocess.run([sys.executable, "-I", t["path"], *argv], capture_output=True, text=True,
+                           timeout=TIMEOUT, stdin=subprocess.DEVNULL,
+                           cwd="/home/desk/Desktop" if os.path.isdir("/home/desk/Desktop") else None)
+    except subprocess.TimeoutExpired:
+        return f"timed out after {TIMEOUT} s", True
+    text = p.stdout
+    if p.returncode != 0:
+        text = (text + "\n" + p.stderr).strip() or f"exit code {p.returncode}"
+    elif p.stderr.strip():
+        text += "\n[stderr]\n" + p.stderr.strip()[-4000:]
+    if len(text) > MAX_OUT:
+        os.makedirs(SPILL_DIR, exist_ok=True)
+        n = len(os.listdir(SPILL_DIR)) + 1
+        spill = os.path.join(SPILL_DIR, f"{n:04d}-{name}.txt")
+        with open(spill, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        text = text[:MAX_OUT] + f"\n[output truncated: the full {len(text)} characters are in {spill}]"
+    return text, p.returncode != 0
+
+
+def main():
+    tools = None
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            msg = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        mid, method, params = msg.get("id"), msg.get("method"), msg.get("params") or {}
+        if mid is None:  # notification
+            continue
+        if tools is None and method in ("tools/list", "tools/call"):
+            tools = discover()
+        if method == "initialize":
+            result = {"protocolVersion": params.get("protocolVersion", "2025-06-18"),
+                      "capabilities": {"tools": {}},
+                      "serverInfo": {"name": "tempdesk-osint", "version": "1"}}
+        elif method == "ping":
+            result = {}
+        elif method == "tools/list":
+            result = {"tools": tool_list(tools)}
+        elif method == "tools/call":
+            try:
+                text, is_error = run(tools, params.get("name", ""), params.get("arguments") or {})
+            except Exception as e:  # one failing call must not take the server down
+                text, is_error = f"{type(e).__name__}: {e}", True
+            result = {"content": [{"type": "text", "text": text}], "isError": is_error}
+        else:
+            reply = {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": f"no method {method}"}}
+            sys.stdout.write(json.dumps(reply) + "\n")
+            sys.stdout.flush()
+            continue
+        sys.stdout.write(json.dumps({"jsonrpc": "2.0", "id": mid, "result": result}, ensure_ascii=False) + "\n")
+        sys.stdout.flush()
+
+
+if __name__ == "__main__":
+    main()

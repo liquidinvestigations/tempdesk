@@ -30,8 +30,8 @@ spec:
           image: __REGISTRY__/tempdesk/desks:latest
           args: [serve]
           env:
-            - {name: SLOTS, value: "3"}
-            - {name: DESK_MEMORY_MIB, value: "3584"}
+            - {name: SLOTS, value: "2"}
+            - {name: DESK_MEMORY_MIB, value: "5120"}
             - {name: SWAP_MIB, value: "8192"}
             - {name: SWAP_DIR, value: /var/lib/tempdesk-swap}
             - {name: DISK_RESERVE_MIB, value: "2048"}
@@ -91,8 +91,11 @@ spec:
           volumeMounts:
             - {name: tor, mountPath: /var/lib/tor}
       volumes:
+        # Guest artifacts, the warm snapshot (its memory file is DESK_MEMORY_MIB while it is written), the jails and
+        # settings.json, on the Talos user volume local-path-provisioner: EPHEMERAL (24 GiB) is too small to hold the
+        # old and the new guest and a snapshot during a guest update.
         - name: data
-          hostPath: {path: /var/lib/tempdesk, type: DirectoryOrCreate}
+          hostPath: {path: /var/mnt/local-path-provisioner/tempdesk-data, type: DirectoryOrCreate}
         # The desks' preallocated swap files (8 GiB each), on the Talos user volume local-path-provisioner
         # (the rest of the disk after EPHEMERAL; it also grows with the disk). docs/architecture.md, "Memory and swap".
         - name: swap

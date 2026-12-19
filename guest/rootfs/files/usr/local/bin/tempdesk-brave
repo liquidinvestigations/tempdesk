@@ -1,5 +1,5 @@
 #!/bin/sh
-# The desk's default browser: Brave, tuned for a 2 GiB desk like Firefox ESR (/etc/firefox-esr/tempdesk.js).
+# The desk's default browser: Brave, tuned for a small desk like Firefox ESR (/etc/firefox-esr/tempdesk.js).
 # - at most 2 renderer processes, no GPU process work (software only), no first-run or default-browser prompts;
 # - uBlock Origin comes from the image (/opt/brave.com/brave/extensions/<id>.json -> the pinned upstream CRX),
 #   the rest is policy (/etc/brave/policies/managed/tempdesk.json): no component, extension or browser updates,

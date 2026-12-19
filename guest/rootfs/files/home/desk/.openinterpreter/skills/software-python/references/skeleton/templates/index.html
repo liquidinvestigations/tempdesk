@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wikipedia search</title>
+<style>
+  :root { --text:#1d1f23; --muted:#5d636e; --line:#d9dce1; --accent:#0b57d0; --mark:#fff1a8; --error:#b3261e;
+          font-family: system-ui, sans-serif; font-size:16px; line-height:1.5; color:var(--text); }
+  main { max-width:52rem; margin:0 auto; padding:24px 16px; }
+  h1 { font-size:1.5rem; margin:0 0 4px; } .lede, .status { color:var(--muted); }
+  form { display:flex; gap:8px; } input { flex:1; font:inherit; padding:8px 12px; border:1px solid var(--line); border-radius:4px; }
+  button { font:inherit; padding:8px 16px; border:0; border-radius:4px; background:var(--accent); color:#fff; }
+  .status.error { color:var(--error); } ol { list-style:none; padding:0; } li { padding:12px 0; border-top:1px solid var(--line); }
+  li a { font-weight:600; color:var(--text); } mark { background:var(--mark); color:inherit; }
+</style>
+</head>
+<body><main>
+  <h1>Wikipedia search</h1>
+  <p class="lede">Search English Wikipedia. Results are kept for a day.</p>
+  <form id="f"><label for="q" hidden>Search words</label><input id="q" type="search" required><button>Search</button></form>
+  <p id="status" class="status" role="status"></p>
+  <ol id="results"></ol>
+</main>
+<script>
+const f = document.getElementById("f"), status = document.getElementById("status"), list = document.getElementById("results");
+f.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const q = document.getElementById("q").value.trim();
+  status.className = "status"; status.textContent = "Searching..."; list.innerHTML = "";
+  const r = await fetch("/api/search?q=" + encodeURIComponent(q));
+  const d = await r.json();
+  if (!r.ok) { status.className = "status error"; status.textContent = d.error; return; }
+  status.textContent = d.results.length ? `${d.results.length} results. Fetched ${new Date(d.fetched_at * 1000).toLocaleString()}.`
+                                        : `No article matches "${q}". Try fewer or other words.`;
+  for (const it of d.results) {
+    const li = document.createElement("li");
+    const a = document.createElement("a"); a.href = it.url; a.textContent = it.title;
+    const p = document.createElement("p"); p.innerHTML = it.snippet;   // escaped by the server (safe_snippet); only <mark> remains
+    li.append(a, p); list.append(li);
+  }
+});
+</script>
+</body></html>

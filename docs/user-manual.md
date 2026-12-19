@@ -75,6 +75,14 @@ Press **Open** on your desk to use it.
 - **The AI agent** (Interpreter) is open when the desk starts. Describe a task in its window. It can use
   the browser, the files and the office apps of the desk, and it works without asking for permission:
   the desk is yours alone and is thrown away. You can watch it, stop it, or take over at any time.
+  For research it has a set of OSINT skills: it can search and archive web pages, pull YouTube
+  transcripts, news, domain and company records, social media posts, papers, flights, check photo and
+  document metadata, and geolocate images. It puts each task in its own folder on the desktop, with
+  notes, a cited report and an evidence log with hashes. Send the folder out before the desk ends.
+  It works on its own until the task is done. On a private desk some sites refuse Tor or show a check:
+  the agent clicks a Cloudflare "Verify you are human" box itself (you may see the pointer move in its
+  browser window), then tries an official onion address, an archived copy, Firefox or another source,
+  and lists in its report any page it could not reach.
 
   ![The agent at work](images/user-agent.png)
 
