@@ -1,0 +1,27 @@
+# guest
+
+The desk image: a Firecracker microVM with Debian 13, XFCE in an XP-like look, KasmVNC, Brave and Firefox
+ESR with uBlock Origin, LibreOffice, pandoc, ffmpeg, and the Interpreter Workstation agent app. It boots
+once on the node, settles, and is snapshotted. Every desk is a clone of that snapshot, given its own
+identity, swap key and LLM key after the restore. What is in it and why:
+[docs/architecture.md](../docs/architecture.md#the-guest).
+
+| Path | What |
+|---|---|
+| [versions.env](versions.env), [fetch.sh](fetch.sh) | every pinned download with its sha256, and the script that fetches and checks them into `tmp/guest-dl/` |
+| [kernel/](kernel/) | Linux longterm with Firecracker's CI config plus [tempdesk.config](kernel/tempdesk.config) |
+| [cua-driver/](cua-driver/) | builds the agent app's Linux computer-use driver from source; [cua-driver-wrapper](cua-driver/cua-driver-wrapper) adapts it to the app |
+| [rootfs/](rootfs/) | the [Containerfile](rootfs/Containerfile) and the files it adds ([rootfs/files/](rootfs/files/)): read-only root with a RAM overlay, the session, browser and LibreOffice policies, the per-clone identity agent, the LLM proxy |
+| [xp-look/](xp-look/) | the theme, panel, wallpaper and logo |
+
+Build (podman, no root): `guest/fetch.sh`, then `desks/guest-push.sh`, which builds the kernel, the driver
+and the rootfs in a clean worktree and pushes them as `registry.DOMAIN/tempdesk/guest:g<commit>`.
+
+**Licenses of bundled software.** The image contains:
+
+- Debian packages under their own licenses;
+- KasmVNC (GPL-2.0);
+- Brave (MPL-2.0);
+- uBlock Origin (GPL-3.0);
+- the B00merang Windows XP theme (GPL-3.0);
+- Interpreter Workstation (Apache-2.0) and its computer-use driver (MIT).

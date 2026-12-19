@@ -1,0 +1,20 @@
+#!/bin/bash
+# Memory of this desk as the guest sees it: free, zswap, and PSS (shared pages split fairly) per group.
+free -m | sed -n '1,3p'
+z=/sys/kernel/debug/zswap; [ -r $z/stored_pages ] && echo "zswap: stored $(( $(cat $z/stored_pages) * 4 / 1024 )) MiB in $(( $(cat $z/pool_total_size) / 1048576 )) MiB of RAM, written to disk $(( $(cat $z/written_back_pages) * 4 / 1024 )) MiB"
+grep -E '^(Zswap|Zswapped):' /proc/meminfo | awk '{printf "%s %d MiB  ", $1, $2/1024} END {print ""}'
+for p in /proc/[0-9]*; do
+  c=$(cat "$p/comm" 2>/dev/null) || continue
+  pss=$(awk '/^Pss:/{print $2}' "$p/smaps_rollup" 2>/dev/null); [ -n "$pss" ] && echo "$pss $c"
+done | awk '{ c=$0; sub(/^[0-9]+ /, "", c); g="system"
+  if (c ~ /^brave|^chrome_crashpad/) g="brave"
+  else if (c ~ /soffice|oosplash/) g="libreoffice"
+  else if (c ~ /firefox|Web Content|WebExtensions|RDD|Socket Process|Utility|forkserver|Isolated|Privileged/) g="firefox"
+  else if (c ~ /^interpreter|cua-driver|codex|tempdesk-llm-pr|^bwrap/) g="agent"
+  else if (c ~ /^xf|Thunar|wrapper|panel|tumblerd|at-spi/) g="xfce"
+  else if (c ~ /Xkasmvnc/) g="kasmvnc"
+  s[g]+=$1; t+=$1 }
+  END { printf "PSS by group:"; for (g in s) printf " %s %d MiB,", g, s[g]/1024; printf " total %d MiB\n", t/1024 }'
+grep -E '^(Shmem|AnonPages|Cached|SwapTotal|SwapFree):' /proc/meminfo | awk '{printf "%s %d MiB  ", $1, $2/1024} END {print ""}'
+echo "PSI memory: $(head -1 /proc/pressure/memory)"
+echo "OOM kills: $(grep -h oom_kill /proc/vmstat | awk '{print $2}')"

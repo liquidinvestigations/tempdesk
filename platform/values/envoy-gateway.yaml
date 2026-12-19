@@ -1,0 +1,45 @@
+deployment:
+  replicas: 1
+  envoyGateway:
+    resources:
+      requests: {cpu: 50m, memory: 128Mi}
+config:
+  envoyGateway:
+    provider:
+      type: Kubernetes
+      kubernetes:
+        # Each Gateway's Envoy runs in the Gateway's own namespace. That gives the LLM gateway the
+        # Service llm/llm that docs/architecture.md names (EnvoyProxy envoyService.name: llm).
+        deploy:
+          type: GatewayNamespace
+        rateLimitDeployment:
+          container:
+            resources:
+              requests: {cpu: 10m, memory: 16Mi}
+              limits: {memory: 64Mi}
+    extensionApis:
+      enableEnvoyPatchPolicy: true
+      enableBackend: true          # AI Gateway backends, and the desks route (Backend by FQDN)
+    # Global rate limits (LLM token limits per user per hour). Redis is in namespace llm
+    # (charts/tempdesk-llm).
+    rateLimit:
+      backend:
+        type: Redis
+        redis:
+          url: redis.llm.svc.cluster.local:6379
+    # Envoy AI Gateway hooks (from its manifests/envoy-gateway-values.yaml, v1.3.0).
+    extensionManager:
+      # If the AI Gateway controller is down, keep serving auth/vpn/desks/usage.
+      failOpen: true
+      hooks:
+        xdsTranslator:
+          translation:
+            listener: {includeAll: true}
+            route: {includeAll: true}
+            cluster: {includeAll: true}
+            secret: {includeAll: true}
+          post: [Translation, Cluster, Route]
+      service:
+        fqdn:
+          hostname: ai-gateway-controller.envoy-ai-gateway-system.svc.cluster.local
+          port: 1063

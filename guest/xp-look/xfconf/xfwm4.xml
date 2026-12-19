@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfwm4" version="1.0">
+  <property name="general" type="empty">
+    <property name="theme" type="string" value="tempdesk-luna"/>
+    <property name="title_font" type="string" value="Tahoma Bold 9"/>
+    <property name="title_alignment" type="string" value="left"/>
+    <property name="button_layout" type="string" value="O|HMC"/>
+    <!-- The compositor keeps every window's own picture (XComposite), so the agent's screenshots of a covered
+         window show that window, not black. xrender, no shadows, no effects, no vsync. -->
+    <property name="use_compositing" type="bool" value="true"/>
+    <property name="vblank_mode" type="string" value="off"/>
+    <property name="show_frame_shadow" type="bool" value="false"/>
+    <property name="show_popup_shadow" type="bool" value="false"/>
+    <property name="show_dock_shadow" type="bool" value="false"/>
+    <property name="unredirect_overlays" type="bool" value="true"/>
+    <property name="cycle_preview" type="bool" value="false"/>
+    <property name="zoom_desktop" type="bool" value="false"/>
+    <property name="workspace_count" type="int" value="1"/>
+  </property>
+</channel>

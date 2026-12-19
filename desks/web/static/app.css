@@ -1,0 +1,41 @@
+/* Page layout of the desks app: the inline styles of the design pages, plus what a live app
+   needs beyond a fixed 1400 px mock (full-height pages, the open account menu, the session iframe). */
+
+/* board (1.1 B ... 2.5) */
+.board { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; }
+.board-side { display: flex; flex-direction: column; gap: 16px; }
+.board-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.page-head { align-items: flex-start; }
+.page-head h1 { padding-top: 2px; }
+.page-shell { min-height: 100vh; }
+.usage-unavailable { margin-top: var(--space-3); color: var(--ink-3); font-size: var(--text-sm); }
+@media (max-width: 900px) { .board { grid-template-columns: minmax(0, 1fr); } .room { grid-template-columns: minmax(0, 1fr) !important; } }
+
+/* account menu (open state of the component page) */
+.account { position: relative; margin-left: auto; }
+.account .account-menu { margin-left: 0; }
+.account .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; }
+
+/* confirm dialog (2.5) over the board */
+.confirm-layer { position: fixed; inset: 0; z-index: 30; align-items: start; padding-top: 200px; }
+
+/* settings (2.6) */
+.settings-page { max-width: 760px; display: flex; flex-direction: column; gap: 16px; }
+.settings-page .section-title { margin-top: 16px; }
+
+/* ended (2.3) */
+.ended { display: grid; justify-items: center; padding-top: 64px; }
+.ended .card { width: 560px; max-width: 100%; }
+
+/* session (2.1, 2.2): the desk fills the window under the bar */
+html:has(.session-body), .session-body { height: 100%; overflow: hidden; }
+.session { position: relative; height: 100vh; min-height: 0; }
+.session-toolbar .wordmark { margin-right: 8px; }
+.session-screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #10170f; }
+.idle-layer { position: absolute; inset: 0; z-index: 10; }
+.clip-panel { position: absolute; top: 8px; right: 8px; z-index: 11; width: 380px; display: flex; flex-direction: column; gap: var(--space-2);
+  background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: var(--space-4); font-size: var(--text-sm); }
+.clip-panel textarea { font: inherit; padding: var(--space-2); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); resize: vertical; }
+[hidden] { display: none !important; }
+.menu form { margin: 0; }
+.menu button.menu-item { cursor: pointer; }

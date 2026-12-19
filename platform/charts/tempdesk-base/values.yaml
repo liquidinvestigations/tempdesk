@@ -1,0 +1,11 @@
+domain: example.org
+gatewayAddress: 10.77.0.1
+acme:
+  server: https://acme-staging-v02.api.letsencrypt.org/directory
+  cloudflareSecret: cloudflare-api-token
+routes: []
+oidc:
+  enabled: false
+  idTokenHeader: x-tempdesk-id-token
+  headers: []
+stripRequestHeaders: []

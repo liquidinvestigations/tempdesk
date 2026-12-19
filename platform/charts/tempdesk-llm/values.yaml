@@ -1,0 +1,23 @@
+model: ""                         # LLM_MODEL
+upstream:                         # from LLM_UPSTREAM_URL (values/tempdesk-llm.yaml.gotmpl)
+  host: ""
+  port: 80
+  tls: false
+  secret: llm-upstream            # key apiKey (install.sh, from deployment_info)
+userKeysSecret: llm-user-keys     # <username>: <api key>; written by desks (docs/architecture.md)
+userHeader: x-tempdesk-user
+# Largest request body (tool definitions + base64 screenshots of the desk's agent app).
+maxRequestBody: 16Mi
+desksServiceAccount: {namespace: desks, name: desks}
+# Tokens per user per rolling hour (docs/architecture.md).
+limits:
+  input: 21600000       # input not cached
+  cachedInput: 540000000
+  output: 1080000
+# A rule with a tiny limit for one client id only, to test the 429 (platform/README.md).
+testRule:
+  enabled: false
+  client: ratelimit-test
+  outputTokens: 20
+redis:
+  image: docker.io/library/redis:8.2.4-alpine3.22

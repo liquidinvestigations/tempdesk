@@ -1,0 +1,13 @@
+[Unit]
+Description=tempdesk root VM bridge and nftables table (inet tempdesk)
+After=network-online.target docker.service wg-quick.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/libexec/tempdesk/tempdesk-net.sh up
+ExecStop=/usr/local/libexec/tempdesk/tempdesk-net.sh down
+
+[Install]
+WantedBy=multi-user.target

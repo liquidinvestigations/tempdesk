@@ -1,0 +1,25 @@
+# desks writes users' keys into this one Secret (docs/architecture.md).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: llm-user-keys-writer
+  namespace: {{ .Release.Namespace }}
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [{{ .Values.userKeysSecret }}]
+    verbs: [get, update, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: desks-llm-user-keys
+  namespace: {{ .Release.Namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: llm-user-keys-writer
+subjects:
+  - kind: ServiceAccount
+    namespace: {{ .Values.desksServiceAccount.namespace }}
+    name: {{ .Values.desksServiceAccount.name }}

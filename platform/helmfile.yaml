@@ -1,0 +1,127 @@
+# tempdesk platform on the Talos root VM. Pinned chart versions; values in values/.
+# Run through ./install.sh: it creates the namespaces (PodSecurity labels) and the Secrets that hold
+# credentials first, and the users after. No secret is in this tree.
+#   platform/install.sh runs it. One release alone (after a first install.sh):
+#   set -a; . ./config.env; set +a; helmfile -f platform/helmfile.yaml -l name=<release> sync
+repositories:
+  - name: jetstack
+    url: https://charts.jetstack.io
+  - name: zot
+    url: https://zotregistry.dev/helm-charts
+  - name: envoyproxy               # gateway-helm, ai-gateway-helm, ai-gateway-crds-helm
+    url: docker.io/envoyproxy
+    oci: true
+  - name: h44z
+    url: ghcr.io/h44z/charts
+    oci: true
+  - name: metrics-server
+    url: https://kubernetes-sigs.github.io/metrics-server
+  - name: cnpg
+    url: https://cloudnative-pg.github.io/charts
+  - name: authentik
+    url: https://charts.goauthentik.io
+  - name: vm
+    url: https://victoriametrics.github.io/helm-charts
+  - name: grafana-community
+    url: https://grafana-community.github.io/helm-charts
+
+helmDefaults:
+  wait: true
+  timeout: 600
+  createNamespace: false
+
+releases:
+  - name: local-path-provisioner
+    namespace: local-path-storage
+    # No chart repo is published; the chart is pinned to the release tag in git.
+    chart: git::https://github.com/rancher/local-path-provisioner.git@deploy/chart/local-path-provisioner?ref=v0.0.39
+    values: [values/local-path.yaml]
+
+  - name: cert-manager
+    namespace: cert-manager
+    chart: jetstack/cert-manager
+    version: v1.22.0
+    values: [values/cert-manager.yaml]
+
+  - name: metrics-server
+    namespace: kube-system
+    chart: metrics-server/metrics-server
+    version: 3.14.0
+    values: [values/metrics-server.yaml]
+
+  - name: envoy-gateway
+    namespace: envoy-gateway-system
+    chart: envoyproxy/gateway-helm
+    version: v1.10.1
+    values: [values/envoy-gateway.yaml]
+
+  - name: ai-gateway-crds
+    namespace: envoy-ai-gateway-system
+    chart: envoyproxy/ai-gateway-crds-helm
+    version: 1.3.0
+
+  - name: ai-gateway
+    namespace: envoy-ai-gateway-system
+    chart: envoyproxy/ai-gateway-helm
+    version: 1.3.0
+    needs: [envoy-ai-gateway-system/ai-gateway-crds, envoy-gateway-system/envoy-gateway]
+    values: [values/ai-gateway.yaml]
+
+  - name: cloudnative-pg
+    namespace: cnpg-system
+    chart: cnpg/cloudnative-pg
+    version: 0.30.0
+    values: [values/cloudnative-pg.yaml]
+
+  - name: tempdesk-base
+    namespace: gateway
+    chart: ./charts/tempdesk-base
+    needs: [cert-manager/cert-manager, envoy-gateway-system/envoy-gateway]
+    values: [values/tempdesk-base.yaml.gotmpl]
+
+  - name: zot
+    namespace: registry
+    chart: zot/zot
+    version: 0.2.2
+    needs: [local-path-storage/local-path-provisioner, gateway/tempdesk-base]
+    values: [values/zot.yaml]
+
+  - name: tempdesk-auth
+    namespace: authentik
+    chart: ./charts/tempdesk-auth
+    needs: [cnpg-system/cloudnative-pg, local-path-storage/local-path-provisioner]
+    values: [values/tempdesk-auth.yaml.gotmpl]
+
+  - name: authentik
+    namespace: authentik
+    chart: authentik/authentik
+    version: 2026.11.1
+    needs: [authentik/tempdesk-auth, gateway/tempdesk-base]
+    values: [values/authentik.yaml.gotmpl]
+
+  - name: wg-portal
+    namespace: wg-portal
+    chart: h44z/wg-portal
+    version: 0.7.3
+    needs: [local-path-storage/local-path-provisioner, gateway/tempdesk-base]
+    values: [values/wg-portal.yaml.gotmpl]
+
+  - name: tempdesk-llm
+    namespace: llm
+    chart: ./charts/tempdesk-llm
+    needs: [envoy-ai-gateway-system/ai-gateway]
+    values: [values/tempdesk-llm.yaml.gotmpl]
+
+  - name: vmsingle
+    namespace: monitoring
+    chart: vm/victoria-metrics-single
+    version: 0.53.0
+    needs: [local-path-storage/local-path-provisioner]
+    values: [values/vmsingle.yaml]
+
+  - name: grafana
+    namespace: monitoring
+    chart: grafana-community/grafana
+    version: 15.5.0
+    needs: [monitoring/vmsingle, gateway/tempdesk-base]
+    values: [values/grafana.yaml.gotmpl]

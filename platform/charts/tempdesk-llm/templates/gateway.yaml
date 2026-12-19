@@ -1,0 +1,65 @@
+# The LLM gateway: its own Envoy in namespace llm, reachable only inside the cluster as the Service
+# llm/llm port 80 (Envoy Gateway runs each Gateway's Envoy in the Gateway's namespace).
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: llm
+  namespace: {{ .Release.Namespace }}
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        name: llm
+        type: ClusterIP
+      envoyDeployment:
+        replicas: 1
+        container:
+          resources:
+            requests: {cpu: 20m, memory: 48Mi}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: tempdesk-llm
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: llm
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: llm
+  namespace: {{ .Release.Namespace }}
+spec:
+  gatewayClassName: tempdesk-llm
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+# Only Envoy's API-key filter may set the user header. The AI Gateway reads whole request bodies
+# (buffered ext_proc); Envoy Gateway's default connection buffer of 32 KiB answered 413 to agent
+# requests with tool definitions and screenshots, so the buffer is raised.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: llm-strip-user
+  namespace: {{ .Release.Namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: llm
+  connection:
+    bufferLimit: {{ .Values.maxRequestBody }}
+  headers:
+    earlyRequestHeaders:
+      remove: [{{ .Values.userHeader }}]

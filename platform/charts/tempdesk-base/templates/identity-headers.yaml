@@ -1,0 +1,69 @@
+# The identity headers that Envoy sets for desks (docs/architecture.md), and the proxy secret, are
+# removed from every client request before any filter runs, so only Envoy's own values reach a backend.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: tempdesk-strip-identity
+  namespace: {{ .Release.Namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: tempdesk
+  headers:
+    earlyRequestHeaders:
+      remove:
+        {{- range .Values.oidc.headers }}
+        - {{ .header }}
+        {{- end }}
+        - {{ .Values.oidc.idTokenHeader }}
+        {{- range .Values.stripRequestHeaders }}
+        - {{ . }}
+        {{- end }}
+{{- if .Values.oidc.enabled }}
+---
+# desks.<domain>: login through authentik (provider "desks"). Envoy's OAuth2 filter forwards the ID
+# token in an internal header; the JWT filter checks it against authentik's keys and copies the
+# claims into the X-Tempdesk-* headers. /logout clears the cookies and ends the authentik session.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: desks-oidc
+  namespace: {{ .Values.oidc.routeNamespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: {{ .Values.oidc.route }}
+  oidc:
+    provider:
+      issuer: {{ printf "https://auth.%s/application/o/%s/" .Values.domain .Values.oidc.clientID | quote }}
+    clientID: {{ .Values.oidc.clientID }}
+    clientSecret:
+      name: {{ .Values.oidc.clientSecret }}
+    scopes: [openid, profile, email, offline_access, tempdesk]
+    redirectURL: {{ printf "https://%s.%s/oauth2/callback" .Values.oidc.host .Values.domain | quote }}
+    logoutPath: /logout
+    postLogoutRedirect:
+      uri: {{ printf "https://auth.%s/" .Values.domain | quote }}
+    refreshToken: true
+    cookieNames:
+      suffix: tempdesk
+    forwardIDToken:
+      header: {{ .Values.oidc.idTokenHeader }}
+  jwt:
+    providers:
+      - name: authentik
+        issuer: {{ printf "https://auth.%s/application/o/%s/" .Values.domain .Values.oidc.clientID | quote }}
+        audiences: [{{ .Values.oidc.clientID }}]
+        remoteJWKS:
+          uri: {{ printf "https://auth.%s/application/o/%s/jwks/" .Values.domain .Values.oidc.clientID | quote }}
+        extractFrom:
+          headers:
+            - name: {{ .Values.oidc.idTokenHeader }}
+        claimToHeaders:
+          {{- range .Values.oidc.headers }}
+          - header: {{ .header }}
+            claim: {{ .claim }}
+          {{- end }}
+{{- end }}

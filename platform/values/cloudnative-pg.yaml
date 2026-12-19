@@ -1,0 +1,10 @@
+# The operator only; the authentik Cluster is in charts/tempdesk-auth.
+config:
+  clusterWide: true
+monitoring:
+  podMonitorEnabled: false
+  grafanaDashboard:
+    create: false
+resources:
+  requests: {cpu: 10m, memory: 64Mi}
+  limits: {memory: 256Mi}

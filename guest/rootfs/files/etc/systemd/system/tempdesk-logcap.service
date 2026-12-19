@@ -1,0 +1,7 @@
+[Unit]
+Description=tempdesk: cap the agent app's runtime log in RAM
+
+[Service]
+Type=oneshot
+User=desk
+ExecStart=/usr/local/bin/tempdesk-logcap

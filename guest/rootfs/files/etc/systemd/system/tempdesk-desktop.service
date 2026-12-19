@@ -1,0 +1,19 @@
+[Unit]
+Description=tempdesk desktop (KasmVNC + XFCE) for user desk
+After=systemd-user-sessions.service network.target
+
+[Service]
+User=desk
+Group=desk
+RuntimeDirectory=user/1000
+RuntimeDirectoryMode=0700
+ExecStart=/usr/local/bin/tempdesk-session
+Restart=always
+# When the kernel's OOM killer ends one process of the desktop (a browser tab or extension process), keep the
+# rest running. systemd's default (stop) ended the whole unit: X, XFCE, both browsers and the agent app, and in a
+# private desk the restarted KasmVNC then hung on its STUN query (Tor carries no UDP).
+OOMPolicy=continue
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,78 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: vllm
+  namespace: {{ .Release.Namespace }}
+spec:
+  endpoints:
+    {{- if regexMatch "^[0-9.]+$" .Values.upstream.host }}
+    - ip:
+        address: {{ .Values.upstream.host }}
+        port: {{ .Values.upstream.port }}
+    {{- else }}
+    - fqdn:
+        hostname: {{ .Values.upstream.host }}
+        port: {{ .Values.upstream.port }}
+    {{- end }}
+  {{- if .Values.upstream.tls }}
+  tls:
+    wellKnownCACertificates: System
+    sni: {{ .Values.upstream.host }}
+  {{- end }}
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIServiceBackend
+metadata:
+  name: vllm
+  namespace: {{ .Release.Namespace }}
+spec:
+  schema:
+    name: OpenAI
+  backendRef:
+    group: gateway.envoyproxy.io
+    kind: Backend
+    name: vllm
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: BackendSecurityPolicy
+metadata:
+  name: vllm-key
+  namespace: {{ .Release.Namespace }}
+spec:
+  targetRefs:
+    - group: aigateway.envoyproxy.io
+      kind: AIServiceBackend
+      name: vllm
+  type: APIKey
+  apiKey:
+    secretRef:
+      name: {{ .Values.upstream.secret }}
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIGatewayRoute
+metadata:
+  name: llm
+  namespace: {{ .Release.Namespace }}
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: llm
+  rules:
+    - matches:
+        - headers:
+            - {type: Exact, name: x-ai-eg-model, value: {{ .Values.model | quote }}}
+      backendRefs:
+        - name: vllm
+      timeouts:
+        request: 600s
+  # Token counts of each response, as dynamic metadata (namespace io.envoy.ai_gateway) for the
+  # rate limits below.
+  llmRequestCosts:
+    - metadataKey: llm_input_uncached_token
+      type: CEL
+      cel: "input_tokens > cached_input_tokens ? input_tokens - cached_input_tokens : uint(0)"
+    - metadataKey: llm_cached_input_token
+      type: CachedInputToken
+    - metadataKey: llm_output_token
+      type: OutputToken

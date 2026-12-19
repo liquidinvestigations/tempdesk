@@ -1,0 +1,11 @@
+#!/bin/sh
+# PID 1 before systemd: the root disk stays read-only, every write goes to a tmpfs (RAM).
+# Kernel cmdline: root=/dev/vda ro init=/sbin/overlay-init
+set -e
+mount -t tmpfs -o mode=0755 tmpfs /overlay
+mkdir -p /overlay/upper /overlay/work /overlay/root
+mount -t overlay overlay -o lowerdir=/,upperdir=/overlay/upper,workdir=/overlay/work /overlay/root
+mkdir -p /overlay/root/rom
+cd /overlay/root
+pivot_root . rom
+exec /sbin/init "$@"

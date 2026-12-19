@@ -1,0 +1,117 @@
+# The desks service: one pod on the node, two containers sharing its network namespace.
+#  - desks: the app, the jailer + Firecracker for each desk, the taps and nftables of the pod netns.
+#    Not privileged: /dev/kvm and /dev/net/tun come from the device plugin; capabilities are
+#    NET_ADMIN (taps, nftables) and what the Firecracker jailer needs to build each desk's chroot
+#    (SYS_ADMIN for its mount namespace and pivot_root, SYS_CHROOT, MKNOD, SETUID/SETGID, CHOWN,
+#    DAC_OVERRIDE, FOWNER, KILL), and no seccomp profile of the runtime (it refuses pivot_root). The VMs themselves run as uid 30000+slot in a chroot with seccomp.
+#  - tor: the Tor gateway of the private desks (TransPort/DNSPort), unprivileged, no capabilities.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: desks
+  namespace: desks
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: desks}
+  template:
+    metadata:
+      labels: {app: desks}
+    spec:
+      serviceAccountName: desks
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 20
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
+        fsGroup: 101   # the tor data emptyDir
+      containers:
+        - name: desks
+          image: __REGISTRY__/tempdesk/desks:latest
+          args: [serve]
+          env:
+            - {name: SLOTS, value: "3"}
+            - {name: DESK_MEMORY_MIB, value: "3584"}
+            - {name: SWAP_MIB, value: "8192"}
+            - {name: SWAP_DIR, value: /var/lib/tempdesk-swap}
+            - {name: DISK_RESERVE_MIB, value: "2048"}
+            - {name: DESK_VCPUS, value: "2"}
+            - {name: DESKS_PER_USER, value: "2"}
+            - {name: IDLE_MINUTES, value: "15"}
+            # Filled in by apply.sh: from config.env, and GUEST_TAG = the guest artifact of this commit.
+            - {name: GUEST_TAG, value: "__GUEST_TAG__"}
+            - {name: TZ, value: "__TZ__"}
+            - {name: DOMAIN, value: "__DOMAIN__"}
+            - {name: LLM_MODEL, value: "__LLM_MODEL__"}
+            # The user's tokens this hour, as the platform's Grafana dashboard counts them
+            # (platform/grafana/llm-tokens.json: Envoy AI Gateway gen_ai metrics in VictoriaMetrics).
+            - name: USAGE_QUERY_INPUT
+              value: 'clamp_min(sum(increase(gen_ai_client_token_usage_sum{gen_ai_token_type="input",tempdesk_user="{{user}}"}[1h])) - (sum(increase(gen_ai_client_token_usage_sum{gen_ai_token_type="cached_input",tempdesk_user="{{user}}"}[1h])) or vector(0)), 0)'
+            - name: USAGE_QUERY_CACHED
+              value: 'sum(increase(gen_ai_client_token_usage_sum{gen_ai_token_type="cached_input",tempdesk_user="{{user}}"}[1h]))'
+            - name: USAGE_QUERY_OUTPUT
+              value: 'sum(increase(gen_ai_client_token_usage_sum{gen_ai_token_type="output",tempdesk_user="{{user}}"}[1h]))'
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 500m, memory: 512Mi}
+            limits:
+              tempdesk.internal/kvm: "1"
+              tempdesk.internal/tun: "1"
+          securityContext:
+            runAsUser: 0
+            # The runtime's default seccomp profile refuses pivot_root, which the jailer needs. Each
+            # Firecracker process installs its own, much stricter seccomp filters.
+            seccompProfile: {type: Unconfined}
+            capabilities:
+              drop: [ALL]
+              add: [NET_ADMIN, SYS_ADMIN, SYS_CHROOT, MKNOD, SETUID, SETGID, CHOWN, DAC_OVERRIDE, FOWNER, KILL]
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/tempdesk}
+            - {name: swap, mountPath: /var/lib/tempdesk-swap}
+            - {name: registry-auth, mountPath: /etc/tempdesk/registry, readOnly: true}
+            - {name: run, mountPath: /run/desks}
+            - {name: proxy-secret, mountPath: /etc/tempdesk/proxy, readOnly: true}
+        - name: tor
+          image: __REGISTRY__/tempdesk/desks:latest
+          command: [sh, -c, "mkdir -p -m 700 /var/lib/tor/data && exec tor -f /etc/tor/torrc"]
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            runAsUser: 100
+            runAsGroup: 101
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tor, mountPath: /var/lib/tor}
+      volumes:
+        - name: data
+          hostPath: {path: /var/lib/tempdesk, type: DirectoryOrCreate}
+        # The desks' preallocated swap files (8 GiB each), on the Talos user volume local-path-provisioner
+        # (the rest of the disk after EPHEMERAL; it also grows with the disk). docs/architecture.md, "Memory and swap".
+        - name: swap
+          hostPath: {path: /var/mnt/local-path-provisioner/tempdesk-swap, type: DirectoryOrCreate}
+        - name: registry-auth
+          secret: {secretName: desks-registry-auth, defaultMode: 0400}
+        - name: proxy-secret   # made by the platform (docs/architecture.md); Envoy sends it on every request
+          secret: {secretName: desks-proxy-secret, defaultMode: 0400}
+        - name: run
+          emptyDir: {medium: Memory, sizeLimit: 1Mi}
+        - name: tor
+          emptyDir: {sizeLimit: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: desks
+  namespace: desks
+spec:
+  selector: {app: desks}
+  ports:
+    - {name: http, port: 8080, targetPort: http}

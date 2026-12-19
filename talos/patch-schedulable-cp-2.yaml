@@ -1,0 +1,5 @@
+# KubeNodeConfig without the NoSchedule taint, so every workload runs on the only node.
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  node-role.kubernetes.io/control-plane: ""

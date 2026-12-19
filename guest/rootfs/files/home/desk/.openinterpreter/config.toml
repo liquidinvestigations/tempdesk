@@ -1,0 +1,17 @@
+# tempdesk preset: one model profile, the desk's local endpoint (tempdesk-llm-proxy). The key here is a
+# placeholder: the proxy replaces it with this desk's key from MMDS, and sets the model from MMDS too.
+cli_auth_credentials_store = "file"
+mcp_oauth_credentials_store = "file"
+
+[interpreter_app]
+storage_version = 1
+profiles = [{ id = "onboarding:custom-tempdesk", name = "tempdesk", provider = "api", modelId = "tempdesk", apiKey = "tempdesk-local", apiFormat = "openai", baseURL = "http://127.0.0.1:8781/v1", codexProfileId = "custom", wireApi = "responses", useResponsesApi = true, isBuiltin = false }]
+default_profile_id = "onboarding:custom-tempdesk"
+
+# No remote control (it needs an account; tempdesk-agent also sets CODEX_INTERNAL_APP_SERVER_REMOTE_CONTROL_DISABLED,
+# which is what stops its once-a-second log line) and no analytics.
+[features]
+remote_control = false
+
+[analytics]
+enabled = false

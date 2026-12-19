@@ -1,0 +1,40 @@
+# VictoriaMetrics single: http://vmsingle.monitoring.svc.cluster.local:8428 (Prometheus API).
+# Scrapes the LLM gateway's token metrics (the AI Gateway extproc sidecar, port "aigw-admin").
+server:
+  fullnameOverride: vmsingle
+  retentionPeriod: 90d
+  extraArgs:
+    search.latencyOffset: 5s
+  persistentVolume:
+    enabled: true
+    storageClassName: local-path
+    size: 4Gi
+  resources:
+    requests: {cpu: 20m, memory: 64Mi}
+    limits: {memory: 256Mi}
+  scrape:
+    enabled: true
+    config:
+      global:
+        scrape_interval: 15s
+      scrape_configs:
+        - job_name: llm-gateway
+          kubernetes_sd_configs:
+            - role: pod
+              namespaces: {names: [llm]}
+          relabel_configs:
+            - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_managed_by]
+              regex: envoy-gateway
+              action: keep
+            - source_labels: [__meta_kubernetes_pod_container_port_name]
+              regex: aigw-admin
+              action: keep
+            - target_label: __metrics_path__
+              replacement: /metrics
+            - source_labels: [__meta_kubernetes_pod_name]
+              target_label: pod
+          # Only the token and latency series (gen_ai_*); drop the rest.
+          metric_relabel_configs:
+            - source_labels: [__name__]
+              regex: gen_ai_.*
+              action: keep

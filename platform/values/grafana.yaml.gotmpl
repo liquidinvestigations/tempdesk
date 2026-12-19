@@ -1,0 +1,76 @@
+# Grafana at https://usage.<domain>: login only through authentik (provider "usage"), which lets
+# only tempdesk-admins in; every login is a Grafana Admin of the one org. The local admin
+# (Secret grafana-admin) is break-glass only, the login form is hidden.
+admin:
+  existingSecret: grafana-admin          # install.sh
+envFromSecret: grafana-env               # GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET (install.sh)
+persistence:
+  enabled: false                         # state is provisioned; sessions live in the sqlite in emptyDir
+testFramework:
+  enabled: false
+resources:                               # Grafana 13 peaks above 256 Mi at start (OOMKilled)
+  requests: {cpu: 20m, memory: 160Mi}
+  limits: {memory: 512Mi}
+grafana.ini:
+  server:
+    root_url: https://usage.{{ requiredEnv "DOMAIN" }}/
+  analytics:
+    reporting_enabled: false
+    check_for_updates: false
+    check_for_plugin_updates: false
+  news:
+    news_feed_enabled: false
+  users:
+    allow_sign_up: false
+  auth:
+    disable_login_form: true
+    oauth_auto_login: true
+    signout_redirect_url: https://auth.{{ requiredEnv "DOMAIN" }}/application/o/usage/end-session/
+  auth.anonymous:
+    enabled: false
+  auth.generic_oauth:
+    enabled: true
+    name: tempdesk
+    client_id: usage
+    scopes: openid profile email
+    auth_url: https://auth.{{ requiredEnv "DOMAIN" }}/application/o/authorize/
+    token_url: https://auth.{{ requiredEnv "DOMAIN" }}/application/o/token/
+    api_url: https://auth.{{ requiredEnv "DOMAIN" }}/application/o/userinfo/
+    login_attribute_path: preferred_username
+    name_attribute_path: name
+    # tempdesk accounts have no e-mail (no SMTP); Grafana needs one, so it gets user@<domain>.
+    email_attribute_path: "email || join('@', [preferred_username, '{{ requiredEnv "DOMAIN" }}'])"
+    groups_attribute_path: groups
+    allowed_groups: tempdesk-admins
+    role_attribute_path: contains(groups[*], 'tempdesk-admins') && 'Admin' || ''
+    role_attribute_strict: true
+    allow_assign_grafana_admin: false
+    allow_sign_up: true
+    use_pkce: true
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: VictoriaMetrics
+        uid: vmsingle
+        type: prometheus
+        access: proxy
+        url: http://vmsingle.monitoring.svc.cluster.local:8428
+        isDefault: true
+        editable: false
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - name: tempdesk
+        folder: tempdesk
+        type: file
+        disableDeletion: true
+        editable: false
+        options:
+          path: /var/lib/grafana/dashboards/tempdesk
+dashboards:
+  tempdesk:
+    llm-tokens:
+      json: |
+{{ readFile "../grafana/llm-tokens.json" | indent 8 }}

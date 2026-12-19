@@ -1,0 +1,14 @@
+#!/bin/sh
+# The desk's agent app (Interpreter Workstation), opened by XFCE autostart, so its window is already open
+# in the warm snapshot. It talks only to the local endpoint http://127.0.0.1:8781/v1 (tempdesk-llm-proxy),
+# preset in ~/.openinterpreter/config.toml; the real URL, model and key arrive through MMDS after the restore.
+# INTERPRETER_OIX_PATH: run the bundled runtime from /opt in place. Without it the app copies its 360 MB
+# runtime into ~/.openinterpreter, which is RAM in a desk.
+export INTERPRETER_OIX_PATH=/opt/Interpreter/resources/oix/bin/interpreter
+# The overlay is a paid feature that needs an account. Its keyboard hook opens a "please sign in" dialog on
+# Ctrl+Space even when it is disabled, unless the hotkey is something else: config.json sets Alt+Shift+F12.
+export INTERPRETER_DISABLE_SIMPLE_OVERLAY=1
+# No remote control (it needs an account): without this the runtime logs "waiting to resolve remote control
+# preference until authentication is available" once a second into its log database.
+export CODEX_INTERNAL_APP_SERVER_REMOTE_CONTROL_DISABLED=1
+exec /opt/Interpreter/interpreter

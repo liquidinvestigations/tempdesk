@@ -1,0 +1,63 @@
+# Clients authenticate with "Authorization: Bearer <key>". The key's data key in the Secret is the
+# client id (the username), forwarded upstream as x-tempdesk-user.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: llm-api-keys
+  namespace: {{ .Release.Namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: llm
+  apiKeyAuth:
+    credentialRefs:
+      - name: {{ .Values.userKeysSecret }}
+    extractFrom:
+      - headers: [authorization]
+    forwardClientIDHeader: {{ .Values.userHeader }}
+    sanitize: true
+---
+# Three hourly token budgets per user. A request costs 0 on the way in (it only checks the budget),
+# and its tokens are charged from the response metadata. Over a budget: 429.
+{{- define "tempdesk-llm.rule" }}
+        - clientSelectors:
+            - headers:
+                - name: {{ .header }}
+                  {{- if .exact }}
+                  type: Exact
+                  value: {{ .exact }}
+                  {{- else }}
+                  type: Distinct
+                  {{- end }}
+          limit:
+            requests: {{ .limit | int64 }}
+            unit: Hour
+          cost:
+            request: {from: Number, number: 0}
+            response:
+              from: Metadata
+              metadata: {namespace: io.envoy.ai_gateway, key: {{ .key }}}
+{{- end }}
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: llm-token-limits
+  namespace: {{ .Release.Namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: llm
+  connection:
+    bufferLimit: {{ .Values.maxRequestBody }}
+  rateLimit:
+    type: Global
+    global:
+      rules:
+        {{- include "tempdesk-llm.rule" (dict "header" .Values.userHeader "limit" .Values.limits.input "key" "llm_input_uncached_token") }}
+        {{- include "tempdesk-llm.rule" (dict "header" .Values.userHeader "limit" .Values.limits.cachedInput "key" "llm_cached_input_token") }}
+        {{- include "tempdesk-llm.rule" (dict "header" .Values.userHeader "limit" .Values.limits.output "key" "llm_output_token") }}
+        {{- if .Values.testRule.enabled }}
+        {{- include "tempdesk-llm.rule" (dict "header" .Values.userHeader "exact" .Values.testRule.client "limit" .Values.testRule.outputTokens "key" "llm_output_token") }}
+        {{- end }}

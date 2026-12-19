@@ -1,0 +1,8 @@
+# Filled from platform/authentik/ by values/tempdesk-auth.yaml.gotmpl.
+blueprint: ""
+brand: {}
+postgres:
+  image: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie
+  instances: 1
+  storage: 2Gi
+  storageClass: local-path

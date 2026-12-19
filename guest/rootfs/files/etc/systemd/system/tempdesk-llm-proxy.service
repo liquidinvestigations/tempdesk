@@ -1,0 +1,10 @@
+[Unit]
+Description=tempdesk: the desk's local LLM endpoint (127.0.0.1:8781, settings from MMDS per request)
+
+[Service]
+User=desk
+ExecStart=/usr/local/bin/tempdesk-llm-proxy
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

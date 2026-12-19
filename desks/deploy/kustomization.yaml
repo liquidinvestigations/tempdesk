@@ -1,0 +1,10 @@
+# Applied by desks/deploy/apply.sh, which fills in the __PLACEHOLDERS__ from config.env and sets the image tag.
+# The namespace desks, the ServiceAccount desks/desks and the Secret desks-proxy-secret belong to the platform.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - device-plugin.yaml
+  - desks.yaml
+images:
+  - name: __REGISTRY__/tempdesk/desks
+    newTag: latest

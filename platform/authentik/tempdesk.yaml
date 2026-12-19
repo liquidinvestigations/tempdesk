@@ -1,0 +1,313 @@
+# tempdesk: the whole authentik configuration (authentik 2026.11). Applied by the worker from the
+# ConfigMap authentik-blueprint-tempdesk (charts/tempdesk-auth). Client secrets come from the
+# worker's environment (Secret authentik-env, made by platform/install.sh); nothing secret is here.
+#
+#   group tempdesk-admins           admins (authentik superusers, Grafana, wg-portal admins)
+#   flow  tempdesk-authentication   username + password, then TOTP (set up on first login if missing)
+#   flow  tempdesk-enrollment       invitation only: the username comes from the invitation's
+#                                   fixed data {"username": "..."}; name, password, TOTP
+#   flow  tempdesk-recovery         admin-made recovery links: new password + TOTP
+#   apps  desks, vpn (everyone), usage (tempdesk-admins only)
+#   brand <domain>                  title "tempdesk", logo and favicon
+version: 1
+metadata:
+  name: tempdesk
+  labels:
+    blueprints.goauthentik.io/instantiate: "true"
+context:
+  domain: __DOMAIN__     # DOMAIN, filled in by values/tempdesk-auth.yaml.gotmpl
+entries:
+  # Stock objects this blueprint uses.
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs: {identifiers: {name: "System - OAuth2 Provider - Scopes"}, required: true}
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs: {identifiers: {name: "Default - Provider authorization flow (implicit consent)"}, required: true}
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs: {identifiers: {name: "Default - Invalidation flow"}, required: true}
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs: {identifiers: {name: "Default - User settings flow"}, required: true}
+
+  # --- Group ---------------------------------------------------------------------------------
+  - model: authentik_core.group
+    id: admins
+    identifiers: {name: tempdesk-admins}
+    attrs:
+      is_superuser: true
+
+  # --- Shared stages -------------------------------------------------------------------------
+  - model: authentik_stages_authenticator_totp.authenticatortotpstage
+    id: totp-setup
+    identifiers: {name: tempdesk-totp-setup}
+    attrs:
+      digits: 6
+      friendly_name: Authenticator app (TOTP)
+
+  - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
+    id: totp-validate
+    identifiers: {name: tempdesk-totp-validate}
+    attrs:
+      device_classes: [totp]
+      not_configured_action: configure
+      configuration_stages: [!KeyOf totp-setup]
+      last_auth_threshold: seconds=0
+
+  - model: authentik_stages_password.passwordstage
+    id: password
+    identifiers: {name: tempdesk-password}
+    attrs:
+      backends:
+        - authentik.core.auth.InbuiltBackend
+      failed_attempts_before_cancel: 5
+
+  - model: authentik_stages_user_login.userloginstage
+    id: login
+    identifiers: {name: tempdesk-login}
+    attrs:
+      session_duration: hours=12
+
+  - model: authentik_stages_prompt.prompt
+    id: field-name
+    identifiers: {name: tempdesk-field-name}
+    attrs:
+      field_key: name
+      label: Name
+      type: text
+      required: true
+      placeholder: Your name
+      order: 0
+  - model: authentik_stages_prompt.prompt
+    id: field-password
+    identifiers: {name: tempdesk-field-password}
+    attrs:
+      field_key: password
+      label: Password
+      type: password
+      required: true
+      placeholder: Password
+      order: 10
+  - model: authentik_stages_prompt.prompt
+    id: field-password-repeat
+    identifiers: {name: tempdesk-field-password-repeat}
+    attrs:
+      field_key: password_repeat
+      label: Password (repeat)
+      type: password
+      required: true
+      placeholder: Password (repeat)
+      order: 11
+
+  # --- Authentication: username + password, then TOTP ---------------------------------------
+  - model: authentik_flows.flow
+    id: flow-authentication
+    identifiers: {slug: tempdesk-authentication}
+    attrs:
+      name: tempdesk login
+      title: tempdesk
+      designation: authentication
+      authentication: none
+
+  - model: authentik_stages_identification.identificationstage
+    id: identification
+    identifiers: {name: tempdesk-identification}
+    attrs:
+      user_fields: [username]
+      password_stage: !KeyOf password
+      case_insensitive_matching: true
+      show_matched_user: false
+      pretend_user_exists: true
+
+  - model: authentik_flows.flowstagebinding
+    identifiers: {target: !KeyOf flow-authentication, stage: !KeyOf identification, order: 10}
+  - model: authentik_flows.flowstagebinding
+    identifiers: {target: !KeyOf flow-authentication, stage: !KeyOf totp-validate, order: 30}
+  - model: authentik_flows.flowstagebinding
+    identifiers: {target: !KeyOf flow-authentication, stage: !KeyOf login, order: 100}
+
+  # --- Enrollment: invitation only -----------------------------------------------------------
+  - model: authentik_flows.flow
+    id: flow-enrollment
+    identifiers: {slug: tempdesk-enrollment}
+    attrs:
+      name: tempdesk enrollment
+      title: Welcome to tempdesk
+      designation: enrollment
+      authentication: require_unauthenticated
+
+  - model: authentik_stages_invitation.invitationstage
+    id: invitation
+    identifiers: {name: tempdesk-invitation}
+    attrs:
+      continue_flow_without_invitation: false
+
+  - model: authentik_stages_prompt.promptstage
+    id: enroll-prompt
+    identifiers: {name: tempdesk-enrollment-prompt}
+    attrs:
+      fields: [!KeyOf field-name, !KeyOf field-password, !KeyOf field-password-repeat]
+
+  - model: authentik_stages_user_write.userwritestage
+    id: enroll-write
+    identifiers: {name: tempdesk-enrollment-write}
+    attrs:
+      user_creation_mode: always_create
+      user_type: internal
+      user_path_template: users
+
+  - model: authentik_flows.flowstagebinding
+    identifiers: {target: !KeyOf flow-enrollment, stage: !KeyOf invitation, order: 10}
+    attrs: {evaluate_on_plan: true, re_evaluate_policies: true}
+  - model: authentik_flows.flowstagebinding
+    identifiers: {target: !KeyOf flow-enrollment, stage: !KeyOf enroll-prompt, order: 20}
+  - model: authentik_flows.flowstagebinding
+    identifiers: {target: !KeyOf flow-enrollment, stage: !KeyOf enroll-write, order: 30}
+  - model: authentik_flows.flowstagebinding
+    identifiers: {target: !KeyOf flow-enrollment, stage: !KeyOf totp-setup, order: 40}
+  - model: authentik_flows.flowstagebinding
+    identifiers: {target: !KeyOf flow-enrollment, stage: !KeyOf login, order: 100}
+
+  # --- Recovery: the link an admin creates (Users > user > "Create recovery link") -----------
+  - model: authentik_flows.flow
+    id: flow-recovery
+    identifiers: {slug: tempdesk-recovery}
+    attrs:
+      name: tempdesk account recovery
+      title: Set your password and authenticator
+      designation: recovery
+      authentication: require_unauthenticated
+
+  - model: authentik_stages_prompt.promptstage
+    id: recovery-prompt
+    identifiers: {name: tempdesk-recovery-prompt}
+    attrs:
+      fields: [!KeyOf field-password, !KeyOf field-password-repeat]
+
+  - model: authentik_stages_user_write.userwritestage
+    id: recovery-write
+    identifiers: {name: tempdesk-recovery-write}
+    attrs:
+      user_creation_mode: never_create
+
+  - model: authentik_flows.flowstagebinding
+    identifiers: {target: !KeyOf flow-recovery, stage: !KeyOf recovery-prompt, order: 10}
+  - model: authentik_flows.flowstagebinding
+    identifiers: {target: !KeyOf flow-recovery, stage: !KeyOf recovery-write, order: 20}
+  - model: authentik_flows.flowstagebinding
+    identifiers: {target: !KeyOf flow-recovery, stage: !KeyOf totp-validate, order: 30}
+  - model: authentik_flows.flowstagebinding
+    identifiers: {target: !KeyOf flow-recovery, stage: !KeyOf login, order: 100}
+
+  # --- OIDC ----------------------------------------------------------------------------------
+  # groups as one comma-separated string: Envoy's claimToHeaders takes no arrays.
+  - model: authentik_providers_oauth2.scopemapping
+    id: scope-tempdesk
+    identifiers: {name: "tempdesk: groups as a string"}
+    attrs:
+      scope_name: tempdesk
+      description: tempdesk groups
+      expression: |
+        return {"tempdesk_groups": ",".join(sorted(g.name for g in request.user.groups.all()))}
+
+  # desks: the Envoy Gateway OIDC client in front of https://desks.<domain>/
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider-desks
+    identifiers: {name: desks}
+    attrs: &oidc
+      client_type: confidential
+      client_id: desks
+      client_secret: !Env TEMPDESK_OIDC_DESKS_SECRET
+      grant_types: [authorization_code, refresh_token]
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      # Logging out of an app (Envoy /logout, wg-portal, Grafana) ends the authentik session too.
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-invalidation-flow]]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]]
+      sub_mode: user_username
+      include_claims_in_id_token: true
+      access_token_validity: hours=1
+      refresh_token_validity: hours=12
+      redirect_uris:
+        - {matching_mode: strict, url: !Format ["https://desks.%s/oauth2/callback", !Context domain]}
+        - {matching_mode: regex, url: !Format ["^https://desks\\.%s/.*$", !Context domain], redirect_uri_type: logout}
+        - {matching_mode: strict, url: !Format ["https://auth.%s/", !Context domain], redirect_uri_type: logout}
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-offline_access]]
+        - !KeyOf scope-tempdesk
+
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider-vpn
+    identifiers: {name: vpn}
+    attrs:
+      <<: *oidc
+      client_id: vpn
+      client_secret: !Env TEMPDESK_OIDC_VPN_SECRET
+      redirect_uris:
+        - {matching_mode: strict, url: !Format ["https://vpn.%s/api/v0/auth/login/authentik/callback", !Context domain]}
+        - {matching_mode: regex, url: !Format ["^https://vpn\\.%s/.*$", !Context domain], redirect_uri_type: logout}
+
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider-usage
+    identifiers: {name: usage}
+    attrs:
+      <<: *oidc
+      client_id: usage
+      client_secret: !Env TEMPDESK_OIDC_USAGE_SECRET
+      redirect_uris:
+        - {matching_mode: strict, url: !Format ["https://usage.%s/login/generic_oauth", !Context domain]}
+        - {matching_mode: regex, url: !Format ["^https://usage\\.%s/.*$", !Context domain], redirect_uri_type: logout}
+
+  - model: authentik_core.application
+    id: app-desks
+    identifiers: {slug: desks}
+    attrs:
+      name: desks
+      provider: !KeyOf provider-desks
+      meta_launch_url: !Format ["https://desks.%s/", !Context domain]
+      meta_description: Throwaway desktops
+      open_in_new_tab: false
+      policy_engine_mode: any
+
+  - model: authentik_core.application
+    id: app-vpn
+    identifiers: {slug: vpn}
+    attrs:
+      name: vpn
+      provider: !KeyOf provider-vpn
+      meta_launch_url: !Format ["https://vpn.%s/", !Context domain]
+      meta_description: Your WireGuard devices
+      open_in_new_tab: false
+      policy_engine_mode: any
+
+  - model: authentik_core.application
+    id: app-usage
+    identifiers: {slug: usage}
+    attrs:
+      name: usage
+      provider: !KeyOf provider-usage
+      meta_launch_url: !Format ["https://usage.%s/", !Context domain]
+      meta_description: LLM tokens per user
+      open_in_new_tab: false
+      policy_engine_mode: any
+
+  - model: authentik_policies.policybinding
+    identifiers: {target: !KeyOf app-usage, order: 0}
+    attrs:
+      group: !KeyOf admins
+      enabled: true
+      negate: false
+      timeout: 30
+
+  # --- Brand ---------------------------------------------------------------------------------
+  # The logo files are mounted from the ConfigMap authentik-brand at /data/media/public/brand/.
+  - model: authentik_brands.brand
+    identifiers: {domain: !Context domain}
+    attrs:
+      default: false
+      branding_title: tempdesk
+      branding_logo: brand/logo.svg
+      branding_favicon: brand/favicon.svg
+      flow_authentication: !KeyOf flow-authentication
+      flow_invalidation: !Find [authentik_flows.flow, [slug, default-invalidation-flow]]
+      flow_recovery: !KeyOf flow-recovery
+      flow_user_settings: !Find [authentik_flows.flow, [slug, default-user-settings-flow]]

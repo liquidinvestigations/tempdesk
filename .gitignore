@@ -1,0 +1,10 @@
+# Credentials and access material. Never commit.
+/deployment_info/
+
+# Scratch downloads
+/tmp/
+
+# Local install settings (platform/install.sh)
+/config.env
+
+__pycache__/

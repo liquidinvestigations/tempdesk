@@ -1,0 +1,15 @@
+# The LLM upstream from config.env: LLM_UPSTREAM_URL (scheme://host[:port], the API under /v1),
+# LLM_MODEL. The key is the Secret llm-upstream (install.sh, from LLM_UPSTREAM_KEY).
+{{- $u := requiredEnv "LLM_UPSTREAM_URL" | urlParse }}
+{{- $hp := splitList ":" $u.host }}
+model: {{ requiredEnv "LLM_MODEL" | quote }}
+upstream:
+  host: {{ first $hp | quote }}
+  port: {{ if gt (len $hp) 1 }}{{ last $hp }}{{ else if eq $u.scheme "https" }}443{{ else }}80{{ end }}
+  tls: {{ eq $u.scheme "https" }}
+limits:
+  input: 21600000
+  cachedInput: 540000000
+  output: 1080000
+testRule:
+  enabled: false

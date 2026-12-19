@@ -1,0 +1,5 @@
+apiVersion: v2
+name: tempdesk-llm
+description: tempdesk LLM gateway - Envoy AI Gateway in front of an OpenAI-compatible upstream, per-user API keys and hourly token limits
+type: application
+version: 0.1.0

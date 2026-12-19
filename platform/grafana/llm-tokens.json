@@ -1,0 +1,456 @@
+{
+ "title": "LLM tokens per user per hour",
+ "uid": "llm-tokens",
+ "schemaVersion": 39,
+ "version": 1,
+ "editable": false,
+ "time": {
+  "from": "now-24h",
+  "to": "now"
+ },
+ "refresh": "30s",
+ "tags": [
+  "tempdesk",
+  "llm"
+ ],
+ "panels": [
+  {
+   "type": "text",
+   "title": "",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 3
+   },
+   "id": 1,
+   "options": {
+    "mode": "markdown",
+    "content": "Tokens of each user in the **rolling hour** before each point, per limit class. The red line is the per-user hourly limit (Envoy answers 429 above it). Source: `gen_ai_client_token_usage_sum` (Envoy AI Gateway), label `tempdesk_user`. Limits: input not cached 21,600,000; cached input 540,000,000; output 1,080,000."
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Input tokens, not cached per user, last hour (limit 21,600,000)",
+   "id": 10,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 3,
+    "w": 24,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "clamp_min(sum by (tempdesk_user) (increase(gen_ai_client_token_usage_sum{gen_ai_token_type=\"input\"}[1h])) - (sum by (tempdesk_user) (increase(gen_ai_client_token_usage_sum{gen_ai_token_type=\"cached_input\"}[1h])) or sum by (tempdesk_user) (increase(gen_ai_client_token_usage_sum{gen_ai_token_type=\"input\"}[1h])) * 0), 0)",
+     "legendFormat": "{{tempdesk_user}}",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0,
+     "decimals": 0,
+     "custom": {
+      "thresholdsStyle": {
+       "mode": "line"
+      },
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "auto"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 21600000
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Cached input tokens per user, last hour (limit 540,000,000)",
+   "id": 11,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 11,
+    "w": 24,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "sum by (tempdesk_user) (increase(gen_ai_client_token_usage_sum{gen_ai_token_type=\"cached_input\"}[1h]))",
+     "legendFormat": "{{tempdesk_user}}",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0,
+     "decimals": 0,
+     "custom": {
+      "thresholdsStyle": {
+       "mode": "line"
+      },
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "auto"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 540000000
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Output tokens per user, last hour (limit 1,080,000)",
+   "id": 12,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 19,
+    "w": 24,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "sum by (tempdesk_user) (increase(gen_ai_client_token_usage_sum{gen_ai_token_type=\"output\"}[1h]))",
+     "legendFormat": "{{tempdesk_user}}",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0,
+     "decimals": 0,
+     "custom": {
+      "thresholdsStyle": {
+       "mode": "line"
+      },
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "auto"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 1080000
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "type": "table",
+   "title": "This hour, per user (% of limit)",
+   "id": 20,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 27,
+    "w": 24,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "clamp_min(sum by (tempdesk_user) (increase(gen_ai_client_token_usage_sum{gen_ai_token_type=\"input\"}[1h])) - (sum by (tempdesk_user) (increase(gen_ai_client_token_usage_sum{gen_ai_token_type=\"cached_input\"}[1h])) or sum by (tempdesk_user) (increase(gen_ai_client_token_usage_sum{gen_ai_token_type=\"input\"}[1h])) * 0), 0)",
+     "instant": true,
+     "format": "table",
+     "legendFormat": "input"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "sum by (tempdesk_user) (increase(gen_ai_client_token_usage_sum{gen_ai_token_type=\"cached_input\"}[1h]))",
+     "instant": true,
+     "format": "table",
+     "legendFormat": "cached"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "sum by (tempdesk_user) (increase(gen_ai_client_token_usage_sum{gen_ai_token_type=\"output\"}[1h]))",
+     "instant": true,
+     "format": "table",
+     "legendFormat": "output"
+    }
+   ],
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "renameByName": {
+       "tempdesk_user": "user",
+       "Value #A": "input not cached",
+       "Value #B": "cached input",
+       "Value #C": "output"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "decimals": 0,
+     "unit": "short"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "input not cached"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic"
+        }
+       },
+       {
+        "id": "max",
+        "value": 21600000
+       },
+       {
+        "id": "min",
+        "value": 0
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "percentage",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 75
+          },
+          {
+           "color": "red",
+           "value": 100
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "cached input"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic"
+        }
+       },
+       {
+        "id": "max",
+        "value": 540000000
+       },
+       {
+        "id": "min",
+        "value": 0
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "percentage",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 75
+          },
+          {
+           "color": "red",
+           "value": 100
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "output"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic"
+        }
+       },
+       {
+        "id": "max",
+        "value": 1080000
+       },
+       {
+        "id": "min",
+        "value": 0
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "percentage",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 75
+          },
+          {
+           "color": "red",
+           "value": 100
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true
+   }
+  }
+ ],
+ "templating": {
+  "list": []
+ }
+}

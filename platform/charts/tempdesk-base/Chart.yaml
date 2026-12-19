@@ -1,0 +1,5 @@
+apiVersion: v2
+name: tempdesk-base
+description: tempdesk base objects - Let's Encrypt ClusterIssuer (DNS-01 Cloudflare), wildcard certificate, Envoy Gateway class, gateway and routes
+type: application
+version: 0.1.0

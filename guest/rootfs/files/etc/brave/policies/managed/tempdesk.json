@@ -1,0 +1,64 @@
+{
+  "ExtensionSettings": {
+    "fkgkibajhfbepljeaefdnfnegdcjomkh": {
+      "toolbar_pin": "force_pinned"
+    }
+  },
+  "ComponentUpdatesEnabled": false,
+  "BackgroundModeEnabled": false,
+  "HardwareAccelerationModeEnabled": false,
+  "MetricsReportingEnabled": false,
+  "PromotionsEnabled": false,
+  "SyncDisabled": true,
+  "DiskCacheSize": 8388608,
+  "BrowserSignin": 0,
+  "DefaultBrowserSettingEnabled": false,
+  "PasswordManagerEnabled": false,
+  "TranslateEnabled": false,
+  "SpellcheckEnabled": false,
+  "TorDisabled": true,
+  "IPFSEnabled": false,
+  "BraveRewardsDisabled": true,
+  "BraveWalletDisabled": true,
+  "BraveVPNDisabled": true,
+  "BraveAIChatEnabled": false,
+  "BraveLocalAIEnabled": false,
+  "BraveNewsDisabled": true,
+  "BraveTalkDisabled": true,
+  "BravePlaylistEnabled": false,
+  "BraveSpeedreaderEnabled": false,
+  "BraveWaybackMachineEnabled": false,
+  "BraveStatsPingEnabled": false,
+  "BraveWebDiscoveryEnabled": false,
+  "BraveP3AEnabled": false,
+  "DefaultSearchProviderEnabled": true,
+  "DefaultSearchProviderName": "DuckDuckGo",
+  "DefaultSearchProviderKeyword": "ddg",
+  "DefaultSearchProviderSearchURL": "https://duckduckgo.com/?q={searchTerms}",
+  "DefaultSearchProviderSuggestURL": "https://duckduckgo.com/ac/?q={searchTerms}&type=list",
+  "SafeBrowsingProtectionLevel": 0,
+  "SafeBrowsingExtendedReportingEnabled": false,
+  "UrlKeyedAnonymizedDataCollectionEnabled": false,
+  "NetworkPredictionOptions": 2,
+  "SearchSuggestEnabled": false,
+  "AlternateErrorPagesEnabled": false,
+  "DnsOverHttpsMode": "off",
+  "ChromeVariations": 2,
+  "BrowserNetworkTimeQueriesEnabled": false,
+  "AutofillAddressEnabled": false,
+  "AutofillCreditCardEnabled": false,
+  "ShoppingListEnabled": false,
+  "MediaRecommendationsEnabled": false,
+  "3rdparty": {
+    "extensions": {
+      "fkgkibajhfbepljeaefdnfnegdcjomkh": {
+        "userSettings": [
+          [
+            "autoUpdate",
+            "false"
+          ]
+        ]
+      }
+    }
+  }
+}

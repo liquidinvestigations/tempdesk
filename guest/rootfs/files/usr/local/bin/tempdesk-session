@@ -1,0 +1,23 @@
+#!/bin/sh
+# The desktop of user "desk": KasmVNC's X server on :1 (web client on port 6901) + an XFCE session.
+# Started by tempdesk-desktop.service. No VNC password: the port is reachable only from the root VM,
+# where only desks reaches it, for the desk's owner (docs/architecture.md).
+set -eu
+export DISPLAY=:1 HOME=/home/desk XDG_RUNTIME_DIR=/run/user/1000 XDG_SESSION_TYPE=x11
+# Firefox ESR builds its accessibility tree (AT-SPI) only when asked: the agent's driver reads pages through it.
+# Chromium and Electron ignore this variable (Brave turns it on in tempdesk-brave; the agent app stays off).
+export GNOME_ACCESSIBILITY=1
+# No WebRTC/UDP and no STUN: -publicIP is set, so KasmVNC never asks a STUN server (Google's by default) for
+# the desk's public address. The stream goes only over the WebSocket that desks proxies; the web client desks
+# serves has its "WebRTC UDP Transit" off by default, and nothing outside the desks pod can reach a desk's UDP.
+# Before: every start sent STUN queries to the internet, and in a private desk (Tor carries no UDP) a restarted
+# X server hung on them.
+cd "$HOME"
+Xkasmvnc :1 -geometry 1280x800 -depth 24 -interface 0.0.0.0 -websocketPort 6901 \
+  -httpd /usr/share/kasmvnc/www -disableBasicAuth -SecurityTypes None -sslOnly 0 \
+  -KasmPasswordFile /etc/tempdesk/kasmpasswd -FrameRate 24 -AlwaysShared -RectThreads 1 \
+  -DLP_ClipDelay 0 -UseIPv6 0 -publicIP 127.0.0.1 -StunServer 127.0.0.1 &
+xpid=$!
+i=0; while [ ! -S /tmp/.X11-unix/X1 ]; do i=$((i+1)); [ $i -gt 200 ] && exit 1; sleep 0.05; done
+dbus-run-session -- startxfce4 || true
+kill $xpid

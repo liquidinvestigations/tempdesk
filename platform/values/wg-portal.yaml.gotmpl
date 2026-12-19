@@ -1,0 +1,74 @@
+# wg-portal v2 owns the WireGuard interface wg-tempdesk (10.77.0.1/24, UDP 51820) in the Talos host
+# network. The host forwards its public UDP port to the VM (WG_ENDPOINT). People log in through authentik (OIDC
+# provider "vpn"); members of tempdesk-admins are wg-portal admins. The local "admin" account stays
+# as break-glass and for the REST API (platform/wg/setup.sh). Secrets come from the Secret
+# wg-portal-env (install.sh) through wg-portal's ${VAR} substitution in the config file.
+image:
+  tag: v2.3.1
+hostNetwork: true
+dnsPolicy: ClusterFirstWithHostNet
+strategy:
+  type: Recreate          # host network: two pods can't hold the same ports
+securityContext:
+  capabilities:
+    add: [NET_ADMIN, NET_RAW]
+envFrom:
+  - secretRef:
+      name: wg-portal-env
+persistence:
+  enabled: true
+  storageClass: local-path
+  size: 1Gi
+service:
+  web:
+    type: ClusterIP
+    port: 8888
+  wireguard:
+    type: ClusterIP       # not used for traffic; the host network carries WireGuard
+    ports: [51820]
+resources:
+  requests: {cpu: 10m, memory: 32Mi}
+  limits: {memory: 256Mi}
+config:
+  core:
+    admin_user: admin
+    admin_password: ${WGP_ADMIN_PASSWORD}
+    admin_api_token: ${WGP_ADMIN_API_TOKEN}
+    import_existing: false
+    restore_state: true
+    self_provisioning_allowed: true
+    editable_keys: false
+  advanced:
+    log_level: info
+    start_cidr_v4: 10.77.0.0/24
+    use_ip_v6: false
+    limit_additional_user_peers: 2      # 1 + 2 = 3 devices per person
+  database:
+    type: sqlite
+    dsn: data/sqlite.db
+    encryption_passphrase: ${WGP_DB_PASSPHRASE}
+  auth:
+    oidc:
+      - provider_name: authentik
+        display_name: Log in with tempdesk
+        base_url: https://auth.{{ requiredEnv "DOMAIN" }}/application/o/vpn/
+        client_id: vpn
+        client_secret: ${WGP_OIDC_SECRET}
+        extra_scopes: [profile, email]
+        field_map:
+          user_identifier: preferred_username
+          email: email
+          firstname: name
+          user_groups: groups
+        admin_mapping:
+          admin_group_regex: ^tempdesk-admins$
+        registration_enabled: true      # a wg-portal user is made on first login
+        logout_idp_session: true
+  statistics:
+    use_ping_checks: false
+  web:
+    external_url: https://vpn.{{ requiredEnv "DOMAIN" }}
+    site_title: tempdesk VPN
+    site_company_name: tempdesk
+    session_secret: ${WGP_SESSION_SECRET}
+    csrf_secret: ${WGP_CSRF_SECRET}

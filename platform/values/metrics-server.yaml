@@ -1,0 +1,6 @@
+# kubectl top. Talos kubelets serve a self-signed certificate.
+args:
+  - --kubelet-insecure-tls
+  - --kubelet-preferred-address-types=InternalIP
+resources:
+  requests: {cpu: 10m, memory: 32Mi}

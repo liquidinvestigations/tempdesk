@@ -1,0 +1,17 @@
+[Unit]
+Description=tempdesk root VM (Talos, QEMU/KVM, 8 vCPU, 16 GiB)
+Requires=tempdesk-net.service
+After=tempdesk-net.service lvm2-monitor.service local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/libexec/tempdesk/root-vm.sh start
+ExecStop=/usr/local/libexec/tempdesk/root-vm.sh stop $MAINPID
+ExecStopPost=/usr/local/libexec/tempdesk/root-vm.sh cleanup
+TimeoutStopSec=120
+KillMode=mixed
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

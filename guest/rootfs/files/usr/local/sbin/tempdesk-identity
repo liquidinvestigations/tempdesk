@@ -1,0 +1,79 @@
+#!/bin/bash
+# Per-clone identity, applied after a snapshot restore. vmd connects to vsock port 52
+# (Firecracker: the host-side unix socket of the vsock device, "CONNECT 52") and sends lines
+#   HOSTNAME=… MAC=… IP=a.b.c.d/nn GW=… DNS=… TIME=<unix s> SEED=<hex>
+# then "END". Each value is checked against a pattern; nothing is eval'd.
+# Secrets do not travel over vsock: the LLM settings (llm_url, llm_model, llm_key) are read from
+# Firecracker MMDS (V2, 169.254.169.254, path /tempdesk/…), which vmd fills with PUT /mmds after the load.
+# Replies "OK llm=… swap=… <hostname> <ip> <machine-id> <boot_id>" or "ERR <reason>".
+set -u
+declare -A v
+pat_HOSTNAME='^[a-z0-9][a-z0-9-]{0,62}$'
+pat_MAC='^[0-9a-f]{2}(:[0-9a-f]{2}){5}$'
+pat_IP='^([0-9]{1,3}\.){3}[0-9]{1,3}/[0-9]{1,2}$'
+pat_GW='^([0-9]{1,3}\.){3}[0-9]{1,3}$'
+pat_DNS=$pat_GW
+pat_TIME='^[0-9]{9,11}$'
+pat_SEED='^[0-9a-f]{64,512}$'
+n=0
+while IFS= read -r -t 10 line; do
+  line=${line%$'\r'}
+  [ "$line" = END ] && break
+  n=$((n+1)); [ $n -gt 20 ] && { echo "ERR too many lines"; exit 1; }
+  k=${line%%=*}; val=${line#*=}
+  p=pat_$k; [ -n "${!p-}" ] || { echo "ERR unknown key $k"; exit 1; }
+  [[ $val =~ ${!p} ]] || { echo "ERR bad $k"; exit 1; }
+  v[$k]=$val
+done
+# 1. clock: the guest wall clock is stale after a restore
+[ -n "${v[TIME]-}" ] && date -u -s "@${v[TIME]}" >/dev/null
+# 2. RNG: VMGenID already reseeded the kernel CRNG on restore; mix in the host's seed as well
+[ -n "${v[SEED]-}" ] && printf '%s' "${v[SEED]}" | xxd -r -p > /dev/urandom
+# 3. machine-id: fresh random one
+systemd-machine-id-setup --print >/dev/null 2>&1 || true
+head -c16 /dev/urandom | xxd -p > /etc/machine-id
+# 4. hostname: every clone keeps the image's "tempdesk" (HOSTNAME is accepted and ignored). A per-clone name
+#    made xfwm4 (which cached the snapshot's name) title every window opened after the restore "… (on desk-…)",
+#    and Chromium-based apps refused second launches because their SingletonLock named the old host.
+# 5. network: MAC + address + default route
+if [ -n "${v[IP]-}" ]; then
+  ip link set eth0 down
+  [ -n "${v[MAC]-}" ] && ip link set eth0 address "${v[MAC]}"
+  ip addr flush dev eth0
+  ip link set eth0 up
+  ip addr add "${v[IP]}" dev eth0
+  [ -n "${v[GW]-}" ] && ip route replace default via "${v[GW]}"
+fi
+[ -n "${v[DNS]-}" ] && echo "nameserver ${v[DNS]}" > /etc/resolv.conf
+# 6. LLM settings from MMDS -> /run/tempdesk/llm.env (0600, user desk), read on every request by
+#    tempdesk-llm-proxy, the local endpoint of the agent app
+ip route replace 169.254.169.254/32 dev eth0
+tok=$(curl -fs -m 2 -X PUT http://169.254.169.254/latest/api/token -H 'X-metadata-token-ttl-seconds: 60')
+mm() { curl -fs -m 2 -H "X-metadata-token: $tok" "http://169.254.169.254/tempdesk/$1"; }
+if [ -n "$tok" ]; then
+  url=$(mm llm_url); model=$(mm llm_model); key=$(mm llm_key)
+  if [[ $url =~ ^https?://[A-Za-z0-9.:-]+(/[A-Za-z0-9._/-]*)?$ && $model =~ ^[A-Za-z0-9._/:-]{1,100}$ && $key =~ ^[A-Za-z0-9._-]{1,200}$ ]]; then
+    install -d -m 0755 /run/tempdesk
+    umask 077
+    printf 'TEMPDESK_LLM_URL=%s\nTEMPDESK_LLM_MODEL=%s\nTEMPDESK_LLM_KEY=%s\n' "$url" "$model" "$key" > /run/tempdesk/llm.env.new
+    chown desk /run/tempdesk/llm.env.new && mv /run/tempdesk/llm.env.new /run/tempdesk/llm.env
+    llm=ok
+  else llm=bad; fi
+else llm=none; fi
+# 7. swap: /dev/vdb is this desk's own swap file on the root VM's disk (preallocated by desks, deleted with the
+#    desk). It is used only through dm-crypt plain with a random key read now, after the restore, after VMGenID
+#    reseeded the kernel CRNG and the host's seed was mixed in (step 2): every clone has its own key, the key
+#    lives only in this guest's RAM, and the root VM's disk only ever holds ciphertext. The snapshot is built
+#    with no swap active. zswap sits in front of it (compressed in RAM first, written out when its pool fills).
+swap=none
+if [ -b /dev/vdb ] && ! swapon --show=NAME --noheadings | grep -q .; then
+  if cryptsetup open --type plain --cipher aes-xts-plain64 --key-size 512 --key-file /dev/urandom \
+       --keyfile-size 64 /dev/vdb tdswap >/dev/null 2>&1 \
+     && mkswap -q /dev/mapper/tdswap >/dev/null 2>&1 && swapon --discard /dev/mapper/tdswap; then
+    echo zstd > /sys/module/zswap/parameters/compressor 2>/dev/null
+    echo 25 > /sys/module/zswap/parameters/max_pool_percent
+    echo 1 > /sys/module/zswap/parameters/enabled
+    swap=ok
+  else swap=fail; fi
+fi
+echo "OK llm=$llm swap=$swap $(hostname) $(ip -4 -o addr show eth0 | awk '{print $4}') $(cat /etc/machine-id) $(cat /proc/sys/kernel/random/boot_id)"

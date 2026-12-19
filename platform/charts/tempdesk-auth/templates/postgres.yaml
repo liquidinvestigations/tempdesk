@@ -1,0 +1,29 @@
+# Postgres for authentik (CloudNativePG, one instance). CNPG makes the Secret authentik-db-app
+# (username authentik, password) that the authentik pods read.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: authentik-db
+  namespace: {{ .Release.Namespace }}
+spec:
+  imageName: {{ .Values.postgres.image }}
+  instances: {{ .Values.postgres.instances }}
+  bootstrap:
+    initdb:
+      database: authentik
+      owner: authentik
+  storage:
+    size: {{ .Values.postgres.storage }}
+    storageClass: {{ .Values.postgres.storageClass }}
+  postgresql:
+    parameters:
+      shared_buffers: 64MB
+      max_connections: "60"
+      work_mem: 4MB
+      maintenance_work_mem: 32MB
+      effective_cache_size: 128MB
+  resources:
+    requests: {cpu: 20m, memory: 128Mi}
+    limits: {memory: 384Mi}
+  monitoring:
+    enablePodMonitor: false

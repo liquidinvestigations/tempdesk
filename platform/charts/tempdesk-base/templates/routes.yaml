@@ -1,0 +1,57 @@
+{{- range .Values.routes }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ .name }}
+  namespace: {{ .namespace }}
+spec:
+  parentRefs:
+    - name: tempdesk
+      namespace: {{ $.Release.Namespace }}
+  hostnames:
+    - {{ printf "%s.%s" .host $.Values.domain | quote }}
+  rules:
+    - backendRefs:
+        {{- if .fqdn }}
+        # An Envoy Gateway Backend by DNS name: the target namespace needs no ReferenceGrant, and the
+        # route works (503) before the Service exists.
+        - group: gateway.envoyproxy.io
+          kind: Backend
+          name: {{ .name }}
+          port: {{ .port }}
+        {{- else }}
+        - name: {{ .service }}
+          port: {{ .port }}
+        {{- end }}
+      {{- if or .removeRequestHeaders .setRequestHeaders }}
+      filters:
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            {{- with .removeRequestHeaders }}
+            remove: {{ toJson . }}
+            {{- end }}
+            {{- with .setRequestHeaders }}
+            set:
+              {{- range . }}
+              - name: {{ .name }}
+                value: {{ .value | quote }}
+              {{- end }}
+            {{- end }}
+      {{- end }}
+      timeouts:
+        request: {{ .timeout }}
+{{- if .fqdn }}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: {{ .name }}
+  namespace: {{ .namespace }}
+spec:
+  endpoints:
+    - fqdn:
+        hostname: {{ .fqdn }}
+        port: {{ .port }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: authentik-blueprint-tempdesk
+  namespace: {{ .Release.Namespace }}
+data:
+  tempdesk.yaml: |
+{{ .Values.blueprint | indent 4 }}
+---
+# Served by authentik's file backend as brand/<name> (mounted at /data/media/public/brand).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: authentik-brand
+  namespace: {{ .Release.Namespace }}
+data:
+{{- range $name, $content := .Values.brand }}
+  {{ $name }}: |
+{{ $content | indent 4 }}
+{{- end }}

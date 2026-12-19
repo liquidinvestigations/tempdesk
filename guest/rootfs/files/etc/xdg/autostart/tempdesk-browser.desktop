@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Brave (tempdesk)
+Exec=/usr/local/bin/tempdesk-brave about:blank
+X-XFCE-Autostart-Override=true

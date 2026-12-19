@@ -1,0 +1,7 @@
+# Envoy AI Gateway v1.3.0 (matches Envoy Gateway v1.10). The extproc sidecar it injects into the
+# llm Envoy exports the token metrics; x-tempdesk-user becomes the metric label tempdesk_user.
+controller:
+  metricsRequestHeaderAttributes: "x-tempdesk-user:tempdesk.user"
+  resources:
+    requests: {cpu: 10m, memory: 48Mi}
+    limits: {memory: 256Mi}

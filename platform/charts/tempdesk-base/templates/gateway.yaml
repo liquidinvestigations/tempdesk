@@ -1,0 +1,60 @@
+# Envoy listens only on the tempdesk WireGuard address. For a LoadBalancer Service, Envoy Gateway puts
+# the Gateway spec.addresses into spec.externalIPs, which kube-proxy matches. There is no LB
+# controller and no NodePort is allocated, so nothing else on the node reaches Envoy.
+# (With type ClusterIP, Envoy Gateway would use the address as the clusterIP, which must be in the
+# service range.)
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: tempdesk
+  namespace: {{ .Release.Namespace }}
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        type: LoadBalancer
+        allocateLoadBalancerNodePorts: false
+        externalTrafficPolicy: Cluster
+      envoyDeployment:
+        replicas: 1
+        container:
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: tempdesk
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: tempdesk
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: tempdesk
+  namespace: {{ .Release.Namespace }}
+spec:
+  gatewayClassName: tempdesk
+  addresses:
+    - type: IPAddress
+      value: {{ .Values.gatewayAddress | quote }}
+  listeners:
+    {{- range $n, $h := list (printf "*.%s" .Values.domain) .Values.domain }}
+    - name: https-{{ $n }}
+      protocol: HTTPS
+      port: 443
+      hostname: {{ $h | quote }}
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: tempdesk-wildcard-tls
+      allowedRoutes:
+        namespaces:
+          from: All
+    {{- end }}

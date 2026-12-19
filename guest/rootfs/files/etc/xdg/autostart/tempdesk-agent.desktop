@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Interpreter (tempdesk)
+Exec=/usr/local/bin/tempdesk-agent
+X-XFCE-Autostart-Override=true

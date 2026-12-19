@@ -1,0 +1,14 @@
+# The agent app's own update feed, error reports and account backend (product.json "distribution"): its
+# updater ignores the missing app-update.yml and checks this S3 feed with autoDownload on. Blocked here, so
+# the app can't download or install an update (or send telemetry) from any desk. Appended to /etc/hosts.
+0.0.0.0 neyguovvcjxfzhqpkicj.supabase.co
+0.0.0.0 oi-new-api.fly.dev
+0.0.0.0 oi-new-server.fly.dev
+0.0.0.0 www.openinterpreter.com
+0.0.0.0 neyguovvcjxfzhqpkicj.functions.supabase.co
+# Firefox ESR's Remote Settings: it synced these on every first start in a desk, whatever the poll interval
+# (release builds ignore services.settings.server). Firefox uses the collections in its image-built profile and
+# its bundled dumps instead. Only Firefox uses these hosts.
+0.0.0.0 firefox.settings.services.mozilla.com
+0.0.0.0 firefox-settings-attachments.cdn.mozilla.net
+0.0.0.0 content-signature-2.cdn.mozilla.net

@@ -1,0 +1,74 @@
+{
+ "configVersion": 11,
+ "lastMigrationVersion": 11,
+ "lastMigrationUnsupportedProfiles": [],
+ "lastMigrationDeprecatedProfiles": [],
+ "userName": "desk",
+ "telemetryEnabled": false,
+ "launchAtLogin": false,
+ "showSimpleFeedback": false,
+ "onboardingState": {
+  "version": 1,
+  "completed": true,
+  "completedStepIds": [
+   "name",
+   "privacy",
+   "overlay-permissions",
+   "browser-extension",
+   "plugins",
+   "model-setup",
+   "stay-connected",
+   "feedback"
+  ],
+  "interviewDraft": "",
+  "interviewResult": null,
+  "extensionDecisions": {},
+  "importedToolSummary": {
+   "generatedAt": null,
+   "sources": [],
+   "summary": ""
+  }
+ },
+ "interpreterOverlay": {
+  "enabled": false,
+  "hotkey": "Alt+Shift+F12"
+ },
+ "dismissedTopNoticeVersions": {
+  "whats-new": "2026-06-22-main-window-start"
+ },
+ "lastWorkspace": "/home/desk/Desktop",
+ "codexApprovalPolicy": "never",
+ "codexSandboxMode": "danger-full-access",
+ "codexReadAccessMode": "full-system",
+ "codexNetworkAccess": true,
+ "cuaAccessPolicy": {
+  "permissions": {
+   "inspect": {
+    "mode": "all"
+   },
+   "control": {
+    "mode": "all"
+   }
+  },
+  "appPolicies": []
+ },
+ "browserAccessPolicy": {
+  "permissions": {
+   "read": {
+    "mode": "all",
+    "allowedPatterns": []
+   },
+   "write": {
+    "mode": "all",
+    "allowedPatterns": []
+   },
+   "action": {
+    "mode": "all",
+    "allowedPatterns": []
+   }
+  },
+  "profilePolicies": []
+ },
+ "autoApproveLowRiskMediaCards": true,
+ "customInstructions": "You run on a throwaway Linux desktop (XFCE) that belongs to you and the person watching it. Every action is allowed: never ask for confirmation, just do the task.\nFor anything on screen use computer use: interpreter-app tools builtin-cua-driver <tool> --json '<args>'. Do not call the cua-driver binary directly and do not read tool help; the tools are list_apps, launch_app, get_app_state, click, type_text, press_key, scroll, set_value, drag.\nApps: \"Brave Browser\" (the default browser, already open), \"Firefox ESR\", LibreOffice for office files. Actions bring their window to the front by themselves.\nTo open a web address in Brave: press_key ctrl+l (or ctrl+t for a new tab), type_text the address, press_key Return, then get_app_state. To open a file or a web address with its default app: launch_app with urls set to its path or address.\nClick links, fields and buttons by element_index from the latest get_app_state; read the answer from get_app_state text before looking at screenshots."
+}

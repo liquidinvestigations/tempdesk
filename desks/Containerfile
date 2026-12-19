@@ -1,0 +1,14 @@
+# desks: one static Go binary + Firecracker/jailer + the KasmVNC web client + nft/ip + tor (sidecar).
+# Built by desks/build.sh, which puts the verified inputs into the context (bin/, kasm-www/).
+FROM docker.io/library/golang@sha256:bb0124fdd77229d64a02467c0767f5b4f5909e3a16698c50044e5c9c972eddc5 AS build
+WORKDIR /src
+COPY src/ .
+RUN CGO_ENABLED=0 go vet ./... && CGO_ENABLED=0 go test ./... && CGO_ENABLED=0 go build -trimpath -ldflags=-s -o /desks .
+
+FROM docker.io/library/alpine@sha256:4982316723c1242097cdb63f1362899011d8f95168da8a619a774453b7d9e1c1
+RUN apk add --no-cache tini=0.19.0-r3 nftables=1.1.7-r1 iproute2=7.3.0-r0 zstd tor=0.4.9.18-r0
+COPY bin/firecracker bin/jailer /usr/local/bin/
+COPY kasm-www/ /usr/share/kasmvnc/www/
+COPY src/torrc /etc/tor/torrc
+COPY --from=build /desks /usr/local/bin/desks
+ENTRYPOINT ["/sbin/tini", "--", "/usr/local/bin/desks"]

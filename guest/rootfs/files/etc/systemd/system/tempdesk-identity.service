@@ -1,0 +1,10 @@
+[Unit]
+Description=tempdesk identity agent (vsock port 52)
+After=network-pre.target
+
+[Service]
+ExecStart=/usr/bin/socat VSOCK-LISTEN:52,reuseaddr,fork EXEC:/usr/local/sbin/tempdesk-identity
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

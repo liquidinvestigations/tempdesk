@@ -1,0 +1,37 @@
+# squat/generic-device-plugin (stock, pinned by digest): gives /dev/kvm and /dev/net/tun to the desks
+# container as resources, so that container needs no "privileged" to open them.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: device-plugin
+  namespace: desks
+spec:
+  selector:
+    matchLabels: {app: device-plugin}
+  template:
+    metadata:
+      labels: {app: device-plugin}
+    spec:
+      priorityClassName: system-node-critical
+      tolerations:
+        - operator: Exists
+      containers:
+        - name: plugin
+          image: ghcr.io/squat/generic-device-plugin@sha256:30933b96128d23ca2a706e38f8effd3c17c54f4b202c7804593a735757006811
+          args:
+            - --domain=tempdesk.internal
+            - --device={"name":"kvm","groups":[{"count":16,"paths":[{"path":"/dev/kvm"}]}]}
+            - --device={"name":"tun","groups":[{"count":16,"paths":[{"path":"/dev/net/tun"}]}]}
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 64Mi}
+          securityContext:
+            privileged: true    # it registers with the kubelet and reads /dev
+          volumeMounts:
+            - {name: device-plugins, mountPath: /var/lib/kubelet/device-plugins}
+            - {name: dev, mountPath: /dev}
+      volumes:
+        - name: device-plugins
+          hostPath: {path: /var/lib/kubelet/device-plugins}
+        - name: dev
+          hostPath: {path: /dev}

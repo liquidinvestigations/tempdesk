@@ -1,0 +1,11 @@
+# The node has two addresses: eth0 10.123.0.2 (the host's bridge) and wg-tempdesk 10.77.0.1, which
+# wg-portal creates. Without this, after a reboot the kubelet and etcd may pick 10.77.0.1. Pin both to
+# the bridge subnet. Apply after patch-schedulable-cp-2.yaml.
+cluster:
+  etcd:
+    advertisedSubnets: [10.123.0.0/24]
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+nodeIP:
+  validSubnets: [10.123.0.0/24]

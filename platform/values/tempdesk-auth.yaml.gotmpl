@@ -1,0 +1,7 @@
+blueprint: |
+{{ readFile "../authentik/tempdesk.yaml" | replace "__DOMAIN__" (requiredEnv "DOMAIN") | indent 2 }}
+brand:
+  logo.svg: |
+{{ readFile "../authentik/brand/logo.svg" | indent 4 }}
+  favicon.svg: |
+{{ readFile "../authentik/brand/favicon.svg" | indent 4 }}

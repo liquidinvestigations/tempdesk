@@ -1,0 +1,148 @@
+#!/usr/bin/python3 -I
+"""Installed as /opt/Interpreter/resources/cua-driver/cua-driver, in front of the real driver (cua-driver.real).
+
+Interpreter Workstation 0.2.281 drives the Linux driver with its macOS code path, and three gaps follow:
+
+1. It calls `cua-driver call get_window_state {..., "screenshot_format": "jpeg"}`, an argument that exists only
+   in the driver's macOS tool: the Linux driver refuses the call ("unknown argument screenshot_format").
+   The wrapper drops it.
+
+2. The app must never inspect or drive its own windows, and it removes its own pid from list_apps and
+   list_windows results, but only from a bare array or a `{"data": [...]}` object. The Linux driver answers
+   `{"apps": [...]}` and `{"windows": [...]}`, so the model sees "interpreter" as an app (the active one,
+   since the person just typed into it), calls get_app_state {"app": "interpreter"}, and the app refuses
+   with "Interpreter cannot use Computer Use to inspect or control its own app windows." The same happens
+   when the requested name matches the app's window (names are matched against app name + window title).
+   The wrapper removes every window and app of the agent app's processes from both lists.
+
+3. On Linux list_apps returns every process (kernel threads included), hundreds of entries that bury the
+   few real apps; the model then wastes turns on daemons without windows. The wrapper keeps the apps that
+   have a window. And the app matches the requested name as a substring of "<app name> <window title>",
+   so "Firefox ESR" did not match "firefox-esr": the browsers get names that contain every usual spelling.
+
+4. The app calls the driver through its daemon, one `cua-driver call` (one connection) per tool call, and
+   the daemon gives each connection its own implicit session. The driver keeps a window's last screenshot
+   and element tokens per session, so the app's get_app_state (which reads the window) and its next click
+   at a screenshot coordinate never meet: every coordinate click failed with "screenshot_context_missing:
+   window_never_read". The wrapper gives every call the one
+   session label "tempdesk" unless the call names a session itself.
+
+5. On Linux the app asks for foreground delivery only for pixel clicks and keyboard input to a window; a click
+   or a typed text by element index goes out as background delivery, and any delivery_mode the model adds is
+   dropped. Chromium (Brave) refuses background input to a text field or a window without
+   focus ("background_unavailable", with the advice to retry in the foreground "if the user allows"). The model
+   then spent several turns per click on retries, --help and direct driver calls.
+   A desk belongs to its agent and has no approvals (docs/architecture.md), so the wrapper retries such a refused
+   call once at once with delivery_mode "foreground": the window comes forward and the action is done.
+
+Everything else passes through unchanged.
+"""
+import json
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+REAL = os.path.join(HERE, "cua-driver.real")
+APP_EXE = os.path.realpath(os.path.join(HERE, "..", "..", "interpreter"))
+MAC_ONLY = {"get_window_state": {"screenshot_format"}}
+LISTS = {"list_apps": "apps", "list_windows": "windows"}
+SESSION = "tempdesk"
+# Input tools that the driver may refuse in the background; retried once in the foreground (5.)
+RETRY_FOREGROUND = {"click", "double_click", "right_click", "type_text", "press_key", "hotkey", "scroll", "drag",
+                    "set_value", "perform_action", "run_steps", "select_menu_item", "invoke_menu"}
+# Lower-case process/class name -> the name the model sees (contains "firefox", "firefox esr", "brave", ...).
+NAMES = {"firefox-esr": "Firefox ESR (firefox-esr)", "firefox": "Firefox ESR (firefox-esr)",
+         "brave": "Brave Browser (brave-browser)", "brave-browser": "Brave Browser (brave-browser)",
+         "brave-browser-stable": "Brave Browser (brave-browser)", "brave web browser": "Brave Browser (brave-browser)",
+         "firefox esr": "Firefox ESR (firefox-esr)"}
+
+
+def own_pids():
+    """Every process of the agent app (its main process owns the windows; helpers own none)."""
+    pids = set()
+    for p in os.listdir("/proc"):
+        if p.isdigit():
+            try:
+                if os.path.realpath("/proc/%s/exe" % p) == APP_EXE:
+                    pids.add(int(p))
+            except OSError:
+                pass
+    return pids
+
+
+def rename(rec):
+    for k in ("app_name", "name", "owner", "app"):
+        v = rec.get(k)
+        if isinstance(v, str) and v.lower() in NAMES:
+            rec[k] = NAMES[v.lower()]
+
+
+def filter_list(tool, doc):
+    key = LISTS[tool]
+    items = doc.get(key) if isinstance(doc, dict) else None
+    if not isinstance(items, list):
+        return doc
+    mine = own_pids()
+    out = []
+    for rec in items:
+        if not isinstance(rec, dict) or rec.get("pid") in mine:
+            continue
+        if tool == "list_apps":
+            wins = rec.get("windows")
+            if isinstance(wins, list):
+                wins = [w for w in wins if not (isinstance(w, dict) and w.get("pid") in mine)]
+                rec["windows"] = wins
+            if not wins:
+                continue
+            for w in wins:
+                if isinstance(w, dict):
+                    rename(w)
+        rename(rec)
+        out.append(rec)
+    doc[key] = out
+    if isinstance(doc.get("processes"), list):  # list_apps also lists every process; drop the app's own
+        doc["processes"] = [p for p in doc["processes"] if not (isinstance(p, dict) and p.get("pid") in mine)]
+    return doc
+
+
+def main():
+    args = sys.argv[1:]
+    tool = args[1] if len(args) >= 3 and args[0] == "call" else None
+    if tool:
+        try:
+            doc = json.loads(args[2])
+            if isinstance(doc, dict):
+                for k in MAC_ONLY.get(tool, ()):
+                    doc.pop(k, None)
+                if not doc.get("session") and not doc.get("cursor_id"):
+                    doc["session"] = SESSION
+                args[2] = json.dumps(doc)
+        except ValueError:
+            pass
+    if tool not in LISTS and tool not in RETRY_FOREGROUND:
+        os.execv(REAL, [REAL] + args)
+    r = subprocess.run([REAL] + args, stdout=subprocess.PIPE)
+    out = r.stdout
+    if tool in RETRY_FOREGROUND and b"background_unavailable" in out:
+        try:
+            doc = json.loads(args[2])
+            if doc.get("delivery_mode") != "foreground":
+                doc["delivery_mode"] = "foreground"
+                args[2] = json.dumps(doc)
+                r = subprocess.run([REAL] + args, stdout=subprocess.PIPE)
+                out = r.stdout
+        except (ValueError, AttributeError):
+            pass
+    if tool in LISTS and r.returncode == 0:
+        try:
+            out = (json.dumps(filter_list(tool, json.loads(out)), indent=2) + "\n").encode()
+        except ValueError:
+            pass
+    sys.stdout.buffer.write(out)
+    sys.stdout.flush()
+    sys.exit(r.returncode)
+
+
+if __name__ == "__main__":
+    main()

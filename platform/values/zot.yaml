@@ -1,0 +1,36 @@
+image:
+  tag: v2.1.24
+service:
+  type: ClusterIP
+  port: 5000
+persistence: true
+pvc:
+  create: true
+  storage: 15Gi
+  storageClassName: local-path
+strategy:
+  type: Recreate
+mountConfig: true
+mountSecret: false
+# The htpasswd file comes from the Secret zot-htpasswd made by install.sh (deployment_info).
+externalSecrets:
+  - secretName: zot-htpasswd
+    mountPath: /secret
+configFiles:
+  config.json: |-
+    {
+      "distSpecVersion": "1.1.1",
+      "storage": { "rootDirectory": "/var/lib/registry", "dedupe": true, "gc": true },
+      "http": {
+        "address": "0.0.0.0",
+        "port": "5000",
+        "realm": "tempdesk",
+        "auth": { "htpasswd": { "path": "/secret/htpasswd" }, "failDelay": 1 }
+      },
+      "log": { "level": "info" }
+    }
+resources:
+  requests: {cpu: 20m, memory: 64Mi}
+  limits: {memory: 512Mi}
+test:
+  enabled: false

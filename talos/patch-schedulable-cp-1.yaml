@@ -1,0 +1,6 @@
+# Talos v1.14 keeps the control-plane taint in KubeNodeConfig, and a strategic merge can't remove one
+# map key there. So: delete the generated KubeNodeConfig document (this file), then add it back
+# without taints (patch-schedulable-cp-2.yaml). Same effect as allowSchedulingOnControlPlanes: true.
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+$patch: delete

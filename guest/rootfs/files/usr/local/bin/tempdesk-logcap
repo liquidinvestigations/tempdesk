@@ -1,0 +1,40 @@
+#!/usr/bin/python3 -I
+"""Caps the agent app's runtime log in the desk's RAM (the home is tmpfs).
+
+The runtime writes every log line into ~/.openinterpreter/logs_*.sqlite (WAL mode): about 25 MB in a few
+minutes, and nothing ever trims it. Run by tempdesk-logcap.timer: when a log database and its WAL pass
+LIMIT, keep the newest KEEP rows and truncate the WAL. The deleted pages are reused, so the main file
+stops growing; the WAL goes back to zero. The app keeps writing meanwhile (busy timeout, short write lock).
+"""
+import glob
+import os
+import sqlite3
+import sys
+
+LIMIT = 8 << 20   # bytes, database + WAL
+KEEP = 2000       # newest rows kept
+
+
+def size(path):
+    return sum(os.path.getsize(p) for p in (path, path + "-wal") if os.path.exists(p))
+
+
+def cap(path):
+    before = size(path)
+    if before <= LIMIT:
+        return
+    db = sqlite3.connect(path, timeout=30)
+    try:
+        db.execute("DELETE FROM logs WHERE id <= (SELECT id FROM logs ORDER BY id DESC LIMIT 1 OFFSET ?)", (KEEP,))
+        db.commit()
+        db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    finally:
+        db.close()
+    print(f"{os.path.basename(path)}: {before >> 10} KiB -> {size(path) >> 10} KiB", file=sys.stderr)
+
+
+for p in glob.glob(os.path.expanduser("~desk/.openinterpreter/logs_*.sqlite")):
+    try:
+        cap(p)
+    except sqlite3.Error as e:
+        print(f"{p}: {e}", file=sys.stderr)

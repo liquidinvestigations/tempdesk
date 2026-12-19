@@ -1,0 +1,17 @@
+#!/bin/sh
+# The desk's default browser: Brave, tuned for a 2 GiB desk like Firefox ESR (/etc/firefox-esr/tempdesk.js).
+# - at most 2 renderer processes, no GPU process work (software only), no first-run or default-browser prompts;
+# - uBlock Origin comes from the image (/opt/brave.com/brave/extensions/<id>.json -> the pinned upstream CRX),
+#   the rest is policy (/etc/brave/policies/managed/tempdesk.json): no component, extension or browser updates,
+#   no Rewards, Wallet, VPN, Leo, News, Tor windows, sync or telemetry;
+# - its accessibility tree is on, so the agent's driver sees the page (links, fields, buttons) and can act on
+#   them while the window is behind the agent app; without it the window is one opaque element and Chromium
+#   drops synthetic input sent to a window without focus;
+# - no component updater at all (--disable-component-update): the policy ComponentUpdatesEnabled=false still let
+#   Brave fetch its components (componentupdater/go-updater.brave.com, Google's gvt1.com CDN) at first start.
+#   Brave Shields' own filter lists stay as shipped; uBlock Origin does the blocking.
+export ACCESSIBILITY_ENABLED=1
+exec /usr/bin/brave-browser-stable \
+  --force-renderer-accessibility --disable-component-update --no-first-run --no-default-browser-check --disable-background-networking \
+  --renderer-process-limit=2 --disable-gpu --disable-gpu-compositing --disable-features=BackForwardCache,MediaRouter,OptimizationHints \
+  --password-store=basic "$@"

@@ -1,0 +1,91 @@
+# tempdesk guest rootfs: Debian 13 + XFCE (XP-like look) + KasmVNC + Firefox ESR + the Interpreter Workstation agent app.
+# Built by guest/rootfs/build.sh, which mounts tmp/guest-dl at /dl (pinned, checked downloads) and
+# tmp/guest-out/cua-driver at /built/cua-driver (guest/cua-driver/build.sh).
+ARG DEBIAN_IMAGE
+FROM ${DEBIAN_IMAGE}
+ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
+
+RUN printf 'APT::Install-Recommends "false";\nAPT::Install-Suggests "false";\n' > /etc/apt/apt.conf.d/90tempdesk \
+ && printf 'path-exclude /usr/share/doc/*\npath-exclude /usr/share/man/*\npath-exclude /usr/share/info/*\npath-exclude /usr/share/locale/*\npath-include /usr/share/locale/en*\npath-include /usr/share/doc/*/copyright\n' > /etc/dpkg/dpkg.cfg.d/90tempdesk \
+ && apt-get update \
+ && apt-get install -y \
+      systemd systemd-sysv udev dbus dbus-bin libpam-systemd- iproute2 ca-certificates procps less nano curl xz-utils \
+      cryptsetup-bin socat xxd git python3 \
+      xfce4-session xfwm4 xfce4-panel xfdesktop4 thunar xfce4-terminal xfce4-settings xfconf \
+      xfce4-whiskermenu-plugin x11-xserver-utils xdotool x11-utils gtk2-engines-pixbuf \
+      fonts-wine fonts-dejavu-core elementary-xfce-icon-theme adwaita-icon-theme librsvg2-common librsvg2-bin \
+      firefox-esr
+
+# Office and media tools for the person and the agent: LibreOffice Writer/Calc/Impress (GTK3 look, the default
+# for office documents through /etc/xdg/mimeapps.list), pandoc (document conversion), ffmpeg + ffprobe.
+# No recommends, no docs, no locales but English (90tempdesk above).
+RUN apt-get install -y libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-gtk3 \
+      fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea pandoc ffmpeg \
+ && libreoffice --version && pandoc --version | head -1 && ffprobe -version | head -1
+
+# KasmVNC (Xkasmvnc + web client)
+RUN apt-get install -y /dl/kasmvnc/kasmvncserver_debian_trixie_1.5.2_amd64.deb
+
+# The agent app: Interpreter Workstation (Electron GUI + the Open Interpreter runtime, Apache-2.0) from its pinned
+# .deb, plus its Linux computer-use driver built from source (guest/cua-driver/build.sh), placed where the app
+# looks for it. app-update.yml is removed so the app never downloads an update into the desk's RAM.
+# The bundled browser-extension relay is hard-linked into the desk user's profile (the app copies it there
+# on first start, which would otherwise put 95 MB in the RAM-backed home of every desk).
+RUN apt-get install -y /dl/oiw/Interpreter-linux-amd64-0.2.281.deb at-spi2-core \
+ && rm -f /opt/Interpreter/resources/app-update.yml \
+ && install -D -m 0755 /built/cua-driver /opt/Interpreter/resources/cua-driver/cua-driver.real \
+ && /opt/Interpreter/resources/cua-driver/cua-driver.real --version
+# The app passes a macOS-only argument to the Linux driver; the wrapper drops it (see the file).
+COPY cua-driver/cua-driver-wrapper /opt/Interpreter/resources/cua-driver/cua-driver
+
+# Brave, the default browser (Firefox ESR stays). No self-update on Linux; the apt source and the daily cron
+# job its package adds are removed, so nothing updates it either. uBlock Origin (full, Manifest V2) is installed
+# from the pinned upstream CRX through Chromium's external-extension file, offline (private desks have only Tor),
+# and pinned to the toolbar by policy; Firefox gets the signed XPI through its enterprise policy.
+RUN apt-get install -y /dl/brave/brave-keyring_1.1-1.deb /dl/brave/brave-browser_1.101.66_amd64.deb \
+ && rm -f /etc/apt/sources.list.d/brave* /etc/apt/sources.list.d/google* /etc/cron.daily/brave-browser /etc/default/brave-browser \
+ && install -D -m 0644 /dl/ubo/uBlock0_1.77.4.chromium.crx /usr/share/tempdesk/ubo/uBlock0.chromium.crx \
+ && install -D -m 0644 /dl/ubo/uBlock0_1.77.4.firefox.signed.xpi /usr/share/tempdesk/ubo/uBlock0.firefox.signed.xpi \
+ && mkdir -p /opt/brave.com/brave/extensions \
+ && printf '{"external_crx": "/usr/share/tempdesk/ubo/uBlock0.chromium.crx", "external_version": "1.77.4"}\n' \
+      > /opt/brave.com/brave/extensions/fkgkibajhfbepljeaefdnfnegdcjomkh.json \
+ && sed -i 's#^Exec=/usr/bin/brave-browser-stable#Exec=/usr/local/bin/tempdesk-brave#' /usr/share/applications/brave-browser.desktop \
+ && update-alternatives --set x-www-browser /usr/bin/brave-browser-stable
+
+# XP-like look
+COPY xp-look /tmp/xp-look
+RUN mkdir -p /tmp/xptheme && tar -xzf /dl/xptheme/windows-xp.tar.gz -C /tmp/xptheme --strip-components=1 \
+ && sh /tmp/xp-look/install.sh /tmp/xptheme /tmp/xp-look && rm -rf /tmp/xptheme /tmp/xp-look \
+ && apt-get purge -y librsvg2-bin
+
+# User, our files, services
+RUN useradd -m -u 1000 -s /bin/bash desk
+COPY rootfs/files/ /
+RUN v=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' /opt/Interpreter/resources/browser-extension-relay/package.json | head -1) \
+ && mkdir -p /home/desk/.config/Interpreter/browser-extension-relay \
+ && cp -al /opt/Interpreter/resources/browser-extension-relay /home/desk/.config/Interpreter/browser-extension-relay/$v \
+ && find /home/desk -path '*/browser-extension-relay/*' -type f -prune -o -exec chown -h desk:desk {} + \
+ && chmod 755 /usr/sbin/overlay-init /usr/local/bin/tempdesk-brave \
+ && mkdir -p /etc/tempdesk && : > /etc/tempdesk/kasmpasswd && chmod 644 /etc/tempdesk/kasmpasswd \
+ && mkdir -p /overlay /rom \
+ && systemctl enable tempdesk-desktop.service tempdesk-identity.service tempdesk-llm-proxy.service tempdesk-logcap.timer serial-getty@ttyS0.service \
+ && systemctl mask getty@tty1.service apt-daily.timer apt-daily-upgrade.timer man-db.timer dpkg-db-backup.timer \
+      e2scrub_all.timer fstrim.timer systemd-remount-fs.service console-getty.service \
+ && systemctl set-default multi-user.target \
+ && rm -f /etc/xdg/autostart/xscreensaver.desktop /etc/xdg/autostart/light-locker.desktop \
+      /etc/xdg/autostart/xfce4-power-manager.desktop /etc/xdg/autostart/print-applet.desktop \
+      /etc/xdg/autostart/xfce4-notifyd.desktop /etc/xdg/autostart/at-spi-dbus-bus.desktop \
+ && apt-get clean && rm -rf /var/lib/apt/lists/* /var/cache/* /var/log/* && : > /etc/machine-id
+
+# LibreOffice with our settings layer (/usr/lib/libreoffice/share/registry/tempdesk.xcd: no update checks, no
+# usage data or crash reports) still starts and converts.
+RUN cd /tmp && echo tempdesk > t.txt && HOME=/tmp/lo libreoffice --headless --convert-to docx t.txt --outdir /tmp >/dev/null \
+ && test -s /tmp/t.docx && rm -rf /tmp/t.txt /tmp/t.docx /tmp/lo
+
+# Firefox ESR's profile is made here, once, with uBlock Origin installed and its filter lists compiled and cached
+# (uBO's "selfie"). Without it, the first Firefox start in every desk downloaded the lists and compiled them, with
+# a 650 MiB spike of its extension process. Firefox handles SIGTERM as a normal quit, so the profile is written out.
+RUN su desk -s /bin/sh -c 'cd /home/desk && HOME=/home/desk timeout -s TERM 300 firefox-esr --headless about:blank >/tmp/ff.log 2>&1; true' \
+ && p=$(dirname "$(find /home/desk/.config/mozilla /home/desk/.mozilla -name prefs.js 2>/dev/null | head -1)") && test -d "$p/storage/default" \
+ && du -sh "$p" "$p/storage/default" && (find "$p" -iname "*uBlock0*" | head -3; du -sh "$p"/storage/default/moz-extension* || true) \
+ && rm -rf "$p/crashes" "$p/minidumps" "$p/datareporting" "$p/saved-telemetry-pings" /tmp/ff.log /home/desk/.cache

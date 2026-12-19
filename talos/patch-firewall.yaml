@@ -1,0 +1,88 @@
+# Talos ingress firewall of the tempdesk root VM: block by default, open only what is used.
+# Sources: 10.123.0.1 = the host (it forwards the admins' Talos and Kubernetes API connections with its
+# own address, hosting/tempdesk-net.sh), 10.244.0.0/16 = pods. Loopback and established traffic are
+# always allowed by Talos. Tempdesk WireGuard clients (10.77.0.0/24) reach only Envoy on 10.77.0.1:443, not
+# apid, the API server, kubelet or wg-portal's plain-HTTP ports.
+apiVersion: v1alpha1
+kind: NetworkDefaultActionConfig
+ingress: block
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: apid
+portSelector:
+  ports: [50000]
+  protocol: tcp
+ingress:
+  - subnet: 10.123.0.1/32
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: kube-apiserver
+portSelector:
+  ports: [6443]
+  protocol: tcp
+ingress:
+  - subnet: 10.123.0.1/32
+  - subnet: 10.244.0.0/16
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: kubelet
+portSelector:
+  ports: [10250]
+  protocol: tcp
+ingress:
+  - subnet: 10.244.0.0/16
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: host-dns-tcp
+portSelector:
+  ports: [53]
+  protocol: tcp
+ingress:
+  - subnet: 10.244.0.0/16
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: host-dns-udp
+portSelector:
+  ports: [53]
+  protocol: udp
+ingress:
+  - subnet: 10.244.0.0/16
+---
+# wg-portal web UI (host network): only Envoy, which serves it as https://vpn.<domain>.
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: wg-portal-web
+portSelector:
+  ports: [8888]
+  protocol: tcp
+ingress:
+  - subnet: 10.244.0.0/16
+---
+# Envoy Gateway on the WireGuard address. Talos filters in prerouting, before kube-proxy's DNAT of
+# the externalIP 10.77.0.1:443 to the Envoy pod, so the port must be opened here. No host process
+# listens on 443. Pods (10.244.0.0/16) use the same address for https://auth.<domain> (Envoy's OIDC
+# token calls, JWKS, wg-portal and Grafana OIDC), so they are allowed too.
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: envoy-https
+portSelector:
+  ports: [443]
+  protocol: tcp
+ingress:
+  - subnet: 10.77.0.0/24
+  - subnet: 10.244.0.0/16
+---
+# tempdesk WireGuard (the host forwards its public port here).
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: wireguard
+portSelector:
+  ports: [51820]
+  protocol: udp
+ingress:
+  - subnet: 0.0.0.0/0

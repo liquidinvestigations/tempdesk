@@ -1,0 +1,36 @@
+# tempdesk root VM (QEMU, virtio-blk /dev/vda). Talos v1.14 multi-document config. Used together with
+# the other patches of this directory (docs/install.md). No secret here.
+apiVersion: v1alpha1
+kind: HostnameConfig
+auto: off
+hostname: tempdesk-root
+---
+# The nocloud image written to the LV is already the installed system.
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+provisioning:
+  diskSelector:
+    match: disk.dev_path == "/dev/vda"
+---
+# Cap EPHEMERAL (containerd images, pod logs, emptyDirs) so the rest of the disk is a separate
+# volume for PVCs: a full registry can't fill the node's image store, and the reverse.
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+provisioning:
+  maxSize: 24GiB
+  grow: false
+mount:
+  secure: true
+---
+# PVCs of local-path-provisioner live here: /var/mnt/local-path-provisioner. It is the last partition, so it
+# takes all the disk space after EPHEMERAL, and any space the disk grows by. desks keeps the desks'
+# preallocated swap files in /var/mnt/local-path-provisioner/tempdesk-swap (docs/architecture.md).
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: local-path-provisioner
+provisioning:
+  diskSelector:
+    match: system_disk
+  minSize: 10GiB
+  grow: true

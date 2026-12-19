@@ -1,0 +1,35 @@
+
+/* ---- tempdesk additions (appended to the B00merang "Windows XP Luna" gtk.css, GPL-3.0) ---- */
+/* Blue taskbar */
+.xfce4-panel.background {
+  background-image: linear-gradient(to bottom, #3168d5 0%, #4993e6 8%, #2157d7 25%, #245edb 85%, #1941a5 100%);
+  border: none; color: #ffffff; }
+.xfce4-panel.background label { color: #ffffff; }
+/* Green start button: our logo (logo.svg, set in xfce4-panel.xml) in place of the word. The title is one blank
+   character (U+2800; xfconf drops a title of spaces): with no title the panel makes the button square, and the
+   XP pill shape is lost. The button's own padding is ignored inside the panel, so the image carries the margins. */
+#whiskermenu-button {
+  background-image: linear-gradient(to bottom, #4cb04c 0%, #3c9a3c 35%, #2f8a2f 70%, #2a7a2a 100%);
+  border: none; border-radius: 0 12px 12px 0; box-shadow: inset -1px 0 2px rgba(0,0,0,0.35);
+  padding: 0 10px 0 16px; margin: 0; }
+#whiskermenu-button image { margin-left: 10px; margin-right: 4px; }
+#whiskermenu-button:hover { background-image: linear-gradient(to bottom, #5cc45c, #45a845 40%, #359a35); }
+/* Task buttons. The Luna theme draws them with PNG images from its cinnamon folder, which install.sh does not copy, so
+   GTK fell back to the beige default button under white text. Same selectors, our own gradients. */
+.xfce4-panel.panel .tasklist button {
+  color: #ffffff; background-color: #3a81f3;
+  background-image: linear-gradient(to bottom, #5e9df2 0%, #3a81f3 45%, #2b6fe6 100%);
+  border: 1px solid #1c4fb8; border-radius: 3px; box-shadow: inset 1px 1px 0 rgba(255,255,255,0.25);
+  margin: 2px 1px; }
+.xfce4-panel.panel .tasklist button label { color: #ffffff; text-shadow: 1px 1px 0 rgba(0,0,0,0.45); }
+.xfce4-panel.panel .tasklist button:hover {
+  background-image: linear-gradient(to bottom, #78b0f7 0%, #4b8ff5 45%, #3a7cec 100%); }
+.xfce4-panel.panel .tasklist button:active, .xfce4-panel.panel .tasklist button:checked,
+.xfce4-panel.panel .tasklist button:active:hover, .xfce4-panel.panel .tasklist button:checked:hover {
+  background-image: linear-gradient(to bottom, #1a46a8 0%, #1e52b7 40%, #2260d1 100%);
+  border-color: #163f99; box-shadow: inset 1px 1px 2px rgba(0,0,0,0.45); }
+.xfce4-panel.panel button.flat, .xfce4-panel.panel button.flat label { color: #ffffff; }
+/* Tray + clock area, lighter blue like the notification area */
+.xfce4-panel .clock, .xfce4-panel .systray {
+  background-image: linear-gradient(to bottom, #12a3f2, #0f8be0 50%, #0d7fd4);
+  border-left: 1px solid #0b5fae; }

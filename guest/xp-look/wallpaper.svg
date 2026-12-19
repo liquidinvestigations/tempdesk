@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- tempdesk wallpaper: an original drawing (sky gradient, soft clouds, two green hills).
+     Made for this repo; no third-party artwork. Licence: same as the repo. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1200" viewBox="0 0 1920 1200">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d5fd1"/>
+      <stop offset="0.55" stop-color="#5a9cf0"/>
+      <stop offset="1" stop-color="#b9dafc"/>
+    </linearGradient>
+    <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5fa83a"/>
+      <stop offset="1" stop-color="#2f7a1f"/>
+    </linearGradient>
+    <linearGradient id="hillFront" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#8fd14f"/>
+      <stop offset="0.45" stop-color="#4fa82c"/>
+      <stop offset="1" stop-color="#1f6a12"/>
+    </linearGradient>
+    <radialGradient id="sheen" cx="0.38" cy="0.62" r="0.35">
+      <stop offset="0" stop-color="#d8f59a" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#d8f59a" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-20%" y="-50%" width="140%" height="200%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <rect width="1920" height="1200" fill="url(#sky)"/>
+  <g fill="#ffffff" filter="url(#soft)" opacity="0.85">
+    <ellipse cx="420" cy="250" rx="210" ry="48"/>
+    <ellipse cx="560" cy="225" rx="140" ry="40"/>
+    <ellipse cx="1350" cy="170" rx="260" ry="52"/>
+    <ellipse cx="1520" cy="200" rx="150" ry="38"/>
+    <ellipse cx="980" cy="330" rx="170" ry="30" opacity="0.7"/>
+  </g>
+  <path d="M0 820 C 380 700 760 690 1120 760 C 1420 820 1700 780 1920 720 L1920 1200 L0 1200 Z"
+        fill="url(#hillBack)"/>
+  <path d="M0 980 C 300 760 760 700 1180 820 C 1500 910 1760 960 1920 940 L1920 1200 L0 1200 Z"
+        fill="url(#hillFront)"/>
+  <ellipse cx="760" cy="900" rx="620" ry="160" fill="url(#sheen)"/>
+</svg>

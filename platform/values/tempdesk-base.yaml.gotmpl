@@ -1,0 +1,60 @@
+domain: {{ requiredEnv "DOMAIN" | quote }}
+# The private address of the root VM on the tempdesk WireGuard (wg-portal interface wg-tempdesk).
+# The Envoy Service gets it as an externalIP, so the gateway answers only on that address.
+gatewayAddress: 10.77.0.1
+acme:
+  server: https://acme-v02.api.letsencrypt.org/directory
+  cloudflareSecret: cloudflare-api-token   # install.sh, from CLOUDFLARE_API_TOKEN
+routes:
+  - name: registry
+    namespace: registry
+    host: registry
+    service: zot
+    port: 5000
+    timeout: 3600s          # large layer uploads
+  - name: vpn
+    namespace: wg-portal
+    host: vpn
+    service: wg-portal
+    port: 8888
+    timeout: 60s
+  - name: auth
+    namespace: authentik
+    host: auth
+    service: authentik-server
+    port: 80
+    timeout: 60s
+  - name: usage
+    namespace: monitoring
+    host: usage
+    service: grafana
+    port: 80
+    timeout: 60s
+  # desks (namespace desks, Service desks:8080, docs/architecture.md). Owned by desks; the
+  # route lives here so nothing but the namespace and service account is created in "desks".
+  - name: desks
+    namespace: gateway
+    host: desks
+    fqdn: desks.desks.svc.cluster.local
+    port: 8080
+    timeout: 0s             # desk sessions are long WebSockets
+    removeRequestHeaders: [x-tempdesk-id-token]   # applied after the JWT filter read it
+    # Proves to desks that a request came through Envoy (pods could call desks:8080 directly; the
+    # cluster enforces no NetworkPolicy). The value is the Secret desks/desks-proxy-secret (key
+    # "secret", made by install.sh), read by helmfile at deploy time; it is never in git.
+    setRequestHeaders:
+      - name: X-Tempdesk-Proxy-Secret
+        value: ref+k8s://v1/Secret/desks/desks-proxy-secret/secret
+stripRequestHeaders: [X-Tempdesk-Proxy-Secret]
+oidc:
+  enabled: true
+  host: desks
+  route: desks
+  routeNamespace: gateway
+  clientID: desks
+  clientSecret: desks-oidc-client   # Secret in "gateway", key client-secret (install.sh)
+  idTokenHeader: x-tempdesk-id-token
+  headers:
+    - {header: X-Tempdesk-User, claim: preferred_username}
+    - {header: X-Tempdesk-Name, claim: name}
+    - {header: X-Tempdesk-Groups, claim: tempdesk_groups}

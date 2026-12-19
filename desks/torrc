@@ -1,0 +1,13 @@
+# Tor gateway of the private desks: a transparent proxy for the desks pod only. The desks container's
+# nftables redirect every TCP connection of a private desk to TransPort and its DNS to DNSPort (same netns,
+# so Tor reads the original destination from conntrack), and drop anything else.
+DataDirectory /var/lib/tor/data
+SocksPort 0
+TransPort 0.0.0.0:9040 IsolateClientAddr
+DNSPort 0.0.0.0:5353 IsolateClientAddr
+AutomapHostsOnResolve 1
+# Not 10.192.0.0/10 (Tor's default): that would overlap the desks' 10.200.0.0/16.
+VirtualAddrNetworkIPv4 100.80.0.0/12
+ClientOnly 1
+AvoidDiskWrites 1
+Log notice stdout

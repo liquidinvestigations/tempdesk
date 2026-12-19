@@ -1,0 +1,53 @@
+# authentik 2026.11 (no Redis). Configured only by the Blueprint platform/authentik/tempdesk.yaml.
+# Secrets: Secret authentik-env (install.sh: AUTHENTIK_SECRET_KEY, AUTHENTIK_BOOTSTRAP_PASSWORD/TOKEN,
+# the OIDC client secrets the Blueprint reads with !Env) and Secret authentik-db-app (CloudNativePG).
+authentik:
+  existingSecret:
+    secretName: authentik-env
+  error_reporting:
+    enabled: false
+global:
+  env:
+    - {name: AUTHENTIK_POSTGRESQL__HOST, value: authentik-db-rw}
+    - {name: AUTHENTIK_POSTGRESQL__NAME, value: authentik}
+    - {name: AUTHENTIK_POSTGRESQL__USER, value: authentik}
+    - name: AUTHENTIK_POSTGRESQL__PASSWORD
+      valueFrom: {secretKeyRef: {name: authentik-db-app, key: password}}
+    - {name: AUTHENTIK_WEB__BASE_URL, value: "https://auth.{{ requiredEnv "DOMAIN" }}"}
+    - {name: AUTHENTIK_LOG_LEVEL, value: info}
+    - {name: AUTHENTIK_DISABLE_UPDATE_CHECK, value: "true"}
+    - {name: AUTHENTIK_DISABLE_STARTUP_ANALYTICS, value: "true"}
+    - {name: AUTHENTIK_ERROR_REPORTING__ENABLED, value: "false"}
+    # No proxy/LDAP outposts are used: no embedded outpost, no outpost discovery.
+    - {name: AUTHENTIK_OUTPOSTS__DISABLE_EMBEDDED_OUTPOST, value: "true"}
+    - {name: AUTHENTIK_OUTPOSTS__DISCOVER, value: "false"}
+    # Memory: one web worker, one task process.
+    - {name: AUTHENTIK_WEB__WORKERS, value: "1"}
+    - {name: AUTHENTIK_WEB__THREADS, value: "4"}
+    - {name: AUTHENTIK_WORKER__PROCESSES, value: "1"}
+    - {name: AUTHENTIK_WORKER__THREADS, value: "2"}
+    - {name: AUTHENTIK_STORAGE__FILE__PATH, value: /data}
+  envFrom: []
+  volumes:
+    - name: brand
+      configMap: {name: authentik-brand}
+    - name: data
+      emptyDir: {}
+  volumeMounts:
+    - {name: data, mountPath: /data}
+    - {name: brand, mountPath: /data/media/public/brand, readOnly: true}
+blueprints:
+  configMaps: [authentik-blueprint-tempdesk]
+server:
+  replicas: 1
+  resources:
+    requests: {cpu: 50m, memory: 300Mi}
+    limits: {memory: 700Mi}
+  # The route is made by the tempdesk-base chart (auth.<domain>).
+  service:
+    type: ClusterIP
+worker:
+  replicas: 1
+  resources:
+    requests: {cpu: 50m, memory: 300Mi}
+    limits: {memory: 700Mi}

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Icon=brave-browser
+Type=X-XFCE-Helper
+Name=Brave
+StartupNotify=true
+X-XFCE-Binaries=tempdesk-brave;brave-browser-stable;
+X-XFCE-Category=WebBrowser
+X-XFCE-Commands=%B;
+X-XFCE-CommandsWithParameter=%B "%s";
