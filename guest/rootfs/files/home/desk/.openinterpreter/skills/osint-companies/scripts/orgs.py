@@ -251,7 +251,7 @@ def sec_headers():
     ua = os.environ.get("SEC_USER_AGENT")
     if not ua:
         die("SEC EDGAR refuses requests without a declared User-Agent with a contact, and the desk "
-            "declares none. Search EDGAR in Brave instead: https://www.sec.gov/edgar/search/ . "
+            "declares none. Search EDGAR in Firefox instead: https://www.sec.gov/edgar/search/ . "
             "Never put the person's name or email into SEC_USER_AGENT.")
     return {"User-Agent": ua}
 

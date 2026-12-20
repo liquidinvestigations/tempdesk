@@ -369,7 +369,7 @@ def cmd_links(a):
         "peakvisor": f"https://peakvisor.com/panorama.html?lat={la}&lng={lo}&alt=0",
         "suncalc": f"https://www.suncalc.org/#/{la},{lo},17/null/null/null/null",
         "geohack_all_maps": f"https://geohack.toolforge.org/geohack.php?params={la};{lo}",
-    }, "note": "Open in Brave. Over Tor, Google and Yandex often ask for a CAPTCHA; OSM, Mapillary and Copernicus usually work."})
+    }, "note": "Open in Firefox. Over Tor, Google and Yandex often ask for a CAPTCHA; OSM, Mapillary and Copernicus usually work."})
 
 
 def main():

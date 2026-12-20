@@ -54,7 +54,7 @@ python3 -I $A works "mercenary spyware journalists" --from-year 2020 --limit 10 
 
 - OpenAlex split the same person into two profiles; the second has one work and no institution. Use the
   profile with matching institutions (University of Toronto, Citizen Lab). No ORCID is linked, so confirm
-  on the Citizen Lab staff page in Brave.
+  on the Citizen Lab staff page in Firefox.
 - His spyware output is mostly technical reports (type `report`, no DOI, published by Citizen Lab via the
   university repository), plus peer-reviewed articles and chapters. Reports are not peer-reviewed; say so
   when citing them.

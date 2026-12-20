@@ -40,7 +40,7 @@ curl -s -o /dev/null -w '%{http_code}\n' 'http://127.0.0.1:5000/api/search?q='
 400
 ```
 
-Then open `http://127.0.0.1:5000` in Brave (computer use), search once, screenshot, and go through the
+Then open `http://127.0.0.1:5000` in Firefox (computer use), search once, screenshot, and go through the
 ui-design checklist.
 
 ## Two bugs met while building it, and the fixes

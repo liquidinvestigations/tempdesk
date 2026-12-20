@@ -53,7 +53,7 @@ hex     callsign  registration  type  alt_ft  speed_kt
 
 ```
 2026-12-19 14:48Z near LGAV 25 nm: 6 aircraft (sources/athens-now.json). AEE674 = SX-NEK A320neo Aegean, route LGAV-LIRQ (hexdb, crowd-sourced, 2025-05).
-MMSI 237026500: Greek flag (MID 237). Name/IMO not yet checked (MarineTraffic in Brave).
+MMSI 237026500: Greek flag (MID 237). Name/IMO not yet checked (MarineTraffic in Firefox).
 ```
 
 ## report.md

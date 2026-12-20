@@ -83,7 +83,7 @@ analysis: see the osint-media-forensics skill.
 - `channel` returns the newest ~30 uploads only. For older ones use `search` with the channel name.
 - Views and likes change; record `retrieved_at` with them.
 - If a command says the page had no data: the video is removed or private, or YouTube showed a consent or
-  bot page. Wait a minute and retry once; then try in Brave with computer use to see what the page shows.
+  bot page. Wait a minute and retry once; then try in Firefox with computer use to see what the page shows.
 - Keep long jobs alive with `setsid nohup ... > /home/desk/Desktop/job.log 2>&1 &`. The runtime refuses
   `rm -rf`; delete files one by one if needed.
 

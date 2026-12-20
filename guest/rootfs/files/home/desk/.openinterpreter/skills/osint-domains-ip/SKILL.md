@@ -35,7 +35,7 @@ Save output for the record: `$NET rdap example.org > /home/desk/Desktop/case/rda
 2. `dns` and `mail`: hosting IPs, mail provider, SPF includes (marketing/CRM tools), verification tokens.
 3. `ip` on each A record: ASN holder tells you the host or CDN; Shodan data lists other hostnames on the IP.
 4. `certs --subdomains`: staging, mail, VPN, admin hosts. Check each with `dns` before reporting it as live.
-5. `history`, then open the `view` URL in Brave to see what the site used to say.
+5. `history`, then open the `view` URL in Firefox to see what the site used to say.
 6. Pivot: the same Google Analytics/AdSense ID, verification token, nameserver pair, SPF `ip4:`
    or unusual registrar on two domains suggests one operator. Search the token with `urlscan` or a web search.
 
@@ -55,7 +55,7 @@ Save output for the record: `$NET rdap example.org > /home/desk/Desktop/case/rda
 | `headers` subcommand | server, CMS, CDN headers | no | **YES** | yes |
 | Shodan full, Censys, SecurityTrails, VirusTotal, DomainTools, RiskIQ/Defender TI | passive DNS history, full scans, reverse WHOIS | yes, paid or limited free | no | varies |
 
-The script does not use the keyed services. If the user has an account, use the website in Brave.
+The script does not use the keyed services. If the user has an account, use the website in Firefox.
 Passive DNS (which IPs a domain had in the past, which domains shared an IP) mostly needs those keyed
 services; `urlscan` and `history` are the free partial substitutes.
 
@@ -66,11 +66,11 @@ services; `urlscan` and `history` are the free partial substitutes.
 - **WHOIS privacy.** Most registrant data is redacted (GDPR, privacy services). `redacted: true` is normal,
   not suspicious. Registrar, dates and nameservers remain useful.
 - **ccTLDs.** Many (for example .de) have no public RDAP. `rdap` then says "not found": open the registry's
-  web WHOIS in Brave instead (DENIC for .de, nic.fr, ...). "Not found" can also mean unregistered.
+  web WHOIS in Firefox instead (DENIC for .de, nic.fr, ...). "Not found" can also mean unregistered.
 - **IP geolocation is approximate**, often only the country is right. Never present it as a person's location.
 - **Certificate names are not live hosts.** Confirm with `dns`. Wildcards (`*.example.org`) hide real names.
 - **Dates are UTC.** RDAP `last changed` changes on renewals; do not read it as a change of owner.
-- **Active vs passive.** Only `headers` touches the target. Opening the site in Brave also does. On a
+- **Active vs passive.** Only `headers` touches the target. Opening the site in Firefox also does. On a
   normal desk the target sees the server's shared IP; on a private desk a Tor exit (and Tor exits are often
   blocked, which can change what you see).
 

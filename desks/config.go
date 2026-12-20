@@ -80,7 +80,7 @@ func loadConfig() Config {
 		Slots:           envInt("SLOTS", 3),
 		PerUser:         envInt("DESKS_PER_USER", 2),
 		DeskMemMiB:      envInt("DESK_MEMORY_MIB", 3584),
-		DeskVCPUs:       envInt("DESK_VCPUS", 2),
+		DeskVCPUs:       envInt("DESK_VCPUS", 5),
 		IdleDefault:     envInt("IDLE_MINUTES", 15),
 		ReserveMiB:      envInt("RESERVE_MIB", 768),
 		SwapMiB:         envInt("SWAP_MIB", 7168),

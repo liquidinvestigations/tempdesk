@@ -35,7 +35,7 @@ spec:
             - {name: SWAP_MIB, value: "7168"}
             - {name: SWAP_DIR, value: /var/lib/tempdesk-swap}
             - {name: DISK_RESERVE_MIB, value: "2048"}
-            - {name: DESK_VCPUS, value: "2"}
+            - {name: DESK_VCPUS, value: "5"}
             - {name: DESKS_PER_USER, value: "2"}
             - {name: IDLE_MINUTES, value: "15"}
             # Filled in by apply.sh: from config.env, and GUEST_TAG = the guest artifact of this commit.

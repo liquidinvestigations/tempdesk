@@ -2,7 +2,7 @@
 
 tempdesk gives you desktops in your browser that you throw away when you are done. Each desk has:
 
-- a browser (Brave; Firefox is in the start menu), both with an ad blocker;
+- a browser (Firefox, already open; Brave is in the start menu), both with an ad blocker;
 - LibreOffice;
 - an AI agent that can use the desk for you.
 
@@ -81,7 +81,7 @@ Press **Open** on your desk to use it.
   notes, a cited report and an evidence log with hashes. Send the folder out before the desk ends.
   It works on its own until the task is done. On a private desk some sites refuse Tor or show a check:
   the agent clicks a Cloudflare "Verify you are human" box itself (you may see the pointer move in its
-  browser window), then tries an official onion address, an archived copy, Firefox or another source,
+  own Brave window or in Firefox), then tries an official onion address, an archived copy or another source,
   and lists in its report any page it could not reach.
 
   ![The agent at work](images/user-agent.png)

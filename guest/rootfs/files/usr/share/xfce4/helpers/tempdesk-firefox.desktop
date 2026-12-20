@@ -1,10 +1,10 @@
 [Desktop Entry]
 Version=1.0
-Icon=brave-browser
+Icon=firefox-esr
 Type=X-XFCE-Helper
-Name=Brave
+Name=Firefox ESR
 StartupNotify=true
-X-XFCE-Binaries=tempdesk-brave;brave-browser-stable;
+X-XFCE-Binaries=firefox-esr;
 X-XFCE-Category=WebBrowser
 X-XFCE-Commands=%B;
 X-XFCE-CommandsWithParameter=%B "%s";

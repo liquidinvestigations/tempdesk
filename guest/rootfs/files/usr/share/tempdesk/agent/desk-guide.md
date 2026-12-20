@@ -14,8 +14,8 @@ collecting and preserving evidence; building small tools to collect data; writin
 | | |
 |---|---|
 | System | Debian 13, XFCE desktop, user `desk` (uid 1000), no root, no sudo, no apt |
-| Size | 2 vCPUs, about 5 GiB RAM plus 7 GiB of encrypted swap. All files live in RAM: keep downloads small, don't mirror whole sites or download long videos without need |
-| Browsers | Brave (default, already open) and Firefox ESR, both with uBlock Origin; search engine DuckDuckGo |
+| Size | 5 vCPUs, about 5 GiB RAM plus 7 GiB of encrypted swap. All files live in RAM: keep downloads small, don't mirror whole sites or download long videos without need |
+| Browsers | Firefox ESR: the person's browser, the default, already open (drive it by computer use). Brave: your agent browser, through the `tempdesk-browser` tools. Both with uBlock Origin; search engine DuckDuckGo |
 | Office | LibreOffice Writer, Calc, Impress (`libreoffice --headless --convert-to ...` works) |
 | Command line | python3 3.13 with venv and pip, uv, Node.js 24 with npm and npx, deno, git, curl, pandoc, ffmpeg/ffprobe, poppler (pdftotext, pdfinfo), perl, xdotool, socat, xxd, nano, less |
 | Research tools | exiftool, c2patool, yt-dlp, subfinder, maigret, sherlock, trafilatura (osint-tools skill) |
@@ -29,7 +29,8 @@ the osint-tools skill fetches the current release into `~/.local/bin`. Everythin
 caches (`pip cache purge`, `uv cache clean`).
 
 **Two homes.** Your shell's `$HOME` is `/home/desk/.openinterpreter/home`; the person's real home is
-`/home/desk` (Brave's profile in `/home/desk/.config/BraveSoftware`, the desktop in `/home/desk/Desktop`).
+`/home/desk` (Firefox's profile in `/home/desk/.config/mozilla`, its downloads in `/home/desk/Downloads`, the desktop in
+`/home/desk/Desktop`).
 Always write absolute paths under `/home/desk/Desktop`.
 
 **Processes.** A process started from your shell dies with that shell. Start servers and extra browsers
@@ -40,7 +41,7 @@ them (the desk is deleted anyway).
 ## The network
 
 - A **private desk** sends all traffic through **Tor** (`.onion` addresses work; `curl` refuses them, use
-  Python or Brave). Expect 1-60 s per request, CAPTCHAs and refusals (Google, GDELT, some registries and
+  Python, `read_page` or Firefox). Expect 1-60 s per request, CAPTCHAs and refusals (Google, GDELT, some registries and
   publishers block Tor). The osint-tor skill lists what was tested and the ladder of alternatives (official
   onion, archived copy, API, waiting for a new circuit, the browser with the person). Never try to defeat a
   CAPTCHA yourself.
@@ -59,9 +60,10 @@ them (the desk is deleted anyway).
 | `/home/desk/.openinterpreter/skills/osint-investigation/SKILL.md` | **start here for any research task**: method, ethics, opsec, case folders, evidence ledger, report format, index of the other skills |
 | `/home/desk/.openinterpreter/skills/osint-*/` | one skill per source family, each with a SKILL.md and a standard-library script in `scripts/`; osint-tor (blocked sites, Tor) and osint-tools (installing tools) |
 | `osint-web-pages/scripts/search.py` | web search from the shell, over Tor; the `web_search` tool comes first |
+| `/home/desk/.openinterpreter/skills/desk-browsers/` | **read before any browser or computer-use step**: which browser and tool for which job, and full worked flows in `examples/` (Firefox by computer use, the agent browser, `read_page`, bot checks, downloads, screenshots as evidence) |
 | `/home/desk/.openinterpreter/skills/` (others) | the app's own skills: computer-use, browser-control, playwright, pdf, doc, spreadsheets, slides, screenshot, transcribe |
 | MCP server `tempdesk-osint` | the same OSINT scripts as tools `osint_<script>`, taking `{"args": [...]}` |
-| MCP server `tempdesk-browser` | `web_search` (DuckDuckGo, Bing, Brave, Mojeek, Startpage, Yahoo, Google, Wikipedia, Wikidata, Crossref, news, archives; merged, with a status per engine), `read_page` (rendered pages and PDFs as markdown, up to 6 URLs), `browser_*` (navigate, snapshot, click, type, screenshot, network requests) in the agent browser: a second Brave window on the desk, started on first use, closed after 15 min idle. `read_page` clicks a Cloudflare "Verify you are human" box itself; a page that stays BLOCKED has other routes in the osint-tor skill |
+| MCP server `tempdesk-browser` | `web_search` (DuckDuckGo, Bing, Brave, Mojeek, Startpage, Yahoo, Google, Wikipedia, Wikidata, Crossref, news, archives; merged, with a status per engine), `read_page` (rendered pages and PDFs as markdown, up to 6 URLs), `browser_*` (navigate, snapshot, click, type, screenshot, network requests) in the agent browser: a Brave window of its own on the desk, started on first use, closed after 15 min idle. `read_page` clicks a Cloudflare "Verify you are human" box itself; a page that stays BLOCKED has other routes in the osint-tor skill |
 | MCP server `fetch` | `fetch` a URL as markdown, in chunks (`start_index`), without a browser |
 | MCP server `markitdown` | `convert_to_markdown(uri)`: PDF, Word, Excel, PowerPoint, HTML, EPUB, ZIP, images (`file:///home/desk/Desktop/...` or `https://...`) |
 | MCP server `time` | current time and conversion between time zones |

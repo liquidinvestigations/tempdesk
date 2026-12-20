@@ -3,8 +3,10 @@
 
 Every script in ~/.openinterpreter/skills/osint-*/scripts/*.py becomes one tool, `osint_<script>` (for
 example osint_yt, osint_wayback, osint_net). A tool takes {"args": ["subcommand", "--flag", "value", ...]},
-runs `python3 -I <script> <args>` and returns its JSON output. The tool's description is the script's own
---help, so the model sees the subcommands. `osint_help` returns the --help of one subcommand.
+runs `python3 -I <script> <args>` and returns its JSON output. The tool's description has the usage line of
+every subcommand (with its options) and the script's own --help. A call with wrong arguments returns that
+subcommand's full --help with the error, so the next call can be right. `osint_help` returns the --help of one
+subcommand.
 
 The same scripts are documented in each skill's SKILL.md and work from the shell too. Standard library only;
 the protocol is newline-delimited JSON-RPC 2.0 on stdin/stdout (MCP stdio transport).
@@ -12,8 +14,10 @@ the protocol is newline-delimited JSON-RPC 2.0 on stdin/stdout (MCP stdio transp
 import glob
 import json
 import os
+import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 SKILLS = os.environ.get("TEMPDESK_SKILLS", "/home/desk/.openinterpreter/skills")
 TIMEOUT = 600  # seconds; Tor is slow and some sources rate-limit
@@ -21,30 +25,51 @@ MAX_OUT = 60000  # characters returned to the model; the rest is saved to a file
 SPILL_DIR = "/home/desk/Desktop/.osint-mcp-output"
 
 
+def script_help(path, *argv):
+    try:
+        return subprocess.run([sys.executable, "-I", path, *argv, "--help"], capture_output=True,
+                              text=True, timeout=20).stdout.strip()
+    except Exception:
+        return ""
+
+
+def subcommands(helptext):
+    """The subcommands of an argparse --help: the first `{a,b,c}` group."""
+    m = re.search(r"\{([\w,-]+)\}", helptext)
+    return m.group(1).split(",") if m else []
+
+
+def usage_line(helptext):
+    """`usage: wayback.py closest [-h] [--at AT] url` as one line, without `usage: ` and `[-h]`."""
+    m = re.match(r"usage:\s*(.*?)(?:\n\s*\n|$)", helptext, re.S)
+    return " ".join(m.group(1).replace("[-h] ", "").split()) if m else ""
+
+
 def discover():
     tools = {}
     for path in sorted(glob.glob(os.path.join(SKILLS, "osint-*", "scripts", "*.py"))):
         name = "osint_" + os.path.splitext(os.path.basename(path))[0].replace("-", "_")
-        if name in tools:
-            continue
-        skill = path.split(os.sep)[-3]
-        try:
-            helptext = subprocess.run([sys.executable, "-I", path, "--help"], capture_output=True,
-                                      text=True, timeout=20).stdout.strip()
-        except Exception:
-            helptext = ""
-        tools[name] = {"path": path, "skill": skill, "help": helptext}
+        if name not in tools:
+            tools[name] = {"path": path, "skill": path.split(os.sep)[-3]}
+    with ThreadPoolExecutor(8) as pool:
+        for t, h in zip(tools.values(), pool.map(lambda t: script_help(t["path"]), tools.values())):
+            t["help"], t["subs"] = h, subcommands(h)
+        jobs = [(t, sub) for t in tools.values() for sub in t["subs"]]
+        for (t, sub), h in zip(jobs, pool.map(lambda j: script_help(j[0]["path"], j[1]), jobs)):
+            t.setdefault("usage", {})[sub] = usage_line(h)
     return tools
 
 
 def tool_list(tools):
     out = []
     for name, t in tools.items():
+        usage = "\n".join(u for u in t.get("usage", {}).values() if u)
         out.append({
             "name": name,
             "description": (f"Script of the {t['skill']} skill (read {os.path.dirname(os.path.dirname(t['path']))}"
-                            f"/SKILL.md first). Pass the command line as args, e.g. [\"subcommand\", \"value\", "
-                            f"\"--option\", \"x\"]. Output is JSON.\n\n{t['help']}")[:4000],
+                            f"/SKILL.md and its examples/ first). Pass the command line as args, subcommand first, "
+                            f"options as separate items: [\"subcommand\", \"value\", \"--option\", \"x\"]. "
+                            f"Output is JSON.\n\nUsage of each subcommand:\n{usage}\n\n{t['help']}")[:6000],
             "inputSchema": {
                 "type": "object",
                 "properties": {"args": {"type": "array", "items": {"type": "string"},
@@ -87,6 +112,10 @@ def run(tools, name, arguments):
     text = p.stdout
     if p.returncode != 0:
         text = (text + "\n" + p.stderr).strip() or f"exit code {p.returncode}"
+        if p.returncode == 2 and "usage:" in p.stderr and name != "osint_help":
+            # argparse refused the arguments: show the full help of that subcommand (or of the script).
+            sub = argv[0] if argv and argv[0] in t.get("subs", []) else None
+            text += "\n\n--help of " + (sub or "the script") + ":\n" + script_help(t["path"], *([sub] if sub else []))
     elif p.stderr.strip():
         text += "\n[stderr]\n" + p.stderr.strip()[-4000:]
     if len(text) > MAX_OUT:

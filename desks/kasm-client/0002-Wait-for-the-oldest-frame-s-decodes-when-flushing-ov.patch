@@ -1,0 +1,83 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Devon Krisman <844724+dkrisman@users.noreply.github.com>
+Date: Mon, 9 Nov 2026 21:24:47 -0500
+Subject: [PATCH 2/3] Wait for the oldest frame's decodes when flushing over
+ TCP
+
+When the async frame queue is full, the TCP path calls Display.flush()
+and stops reading the socket until onflush. Since f243b54a flush()
+forces the oldest frame to the canvas immediately, even when its rects
+are still decoding in QOI workers or loading as images. Those rects are
+then dropped as late when they finish, leaving stale blocks on screen.
+On a link with some latency this happens routinely on connect and after
+a resize, when a full lossless frame is decoding as the next frames
+arrive.
+
+The oldest frame's rects have all been read by the time the queue is
+full, so it only needs its decodes to finish. Wait for it to be drawn
+(the existing _flushing handling in _pushAsyncFrame then signals
+onflush), and force it only after 500 ms, which keeps the old behaviour
+where requestAnimationFrame does not run, such as a hidden tab.
+---
+ core/display.js | 22 +++++++++++++++++++++-
+ 1 file changed, 21 insertions(+), 1 deletion(-)
+
+diff --git a/core/display.js b/core/display.js
+index b59d320..f4b868a 100644
+--- a/core/display.js
++++ b/core/display.js
+@@ -40,6 +40,8 @@ export default class Display {
+         this._lastTransparentRectId = "";
+ 
+         this._flushing = false;
++        this._flushTimeout = null;
++        this._maxFlushWait = 500; // ms to wait for the oldest frame's decodes before forcing it
+ 
+         // the full frame buffer (logical canvas) size
+         this._fbWidth = 0;
+@@ -655,12 +657,28 @@ export default class Display {
+     }
+ 
+     /*
+-    * Force the oldest frame in the queue to render, whether ready or not.
++    * Make room in the queue by rendering the oldest frame.
+     * @param {bool} onflush_message - The caller wants an onflush event triggered once complete. This is
+     *   useful for TCP, allowing the websocket to block until we are ready to process the next frame.
+     *   UDP cannot block and thus no need to notify the caller when complete.
++    *
++    * With TCP the oldest frame has all its rects already read and is only waiting on async decodes
++    * (QOI workers, images). Forcing it out now would discard those rects when they finish, so wait
++    * for it to be drawn. Force it only if that takes too long, e.g. because requestAnimationFrame
++    * does not run in a hidden tab.
+     */
+     flush(onflush_message=true) {
++        if (onflush_message && this._asyncFrameQueue[0][1] > 0) {
++            this._flushing = true;
++            clearTimeout(this._flushTimeout);
++            this._flushTimeout = setTimeout(() => {
++                if (this._flushing) {
++                    this._asyncFrameComplete(0, true);
++                }
++            }, this._maxFlushWait);
++            return;
++        }
++
+         //force oldest frame to render
+         this._asyncFrameComplete(0, true);
+ 
+@@ -684,6 +702,7 @@ export default class Display {
+             clearInterval(this._frameStatsInterval);
+             this._frameStatsInterval = null;
+         }
++        clearTimeout(this._flushTimeout);
+         this.clear();
+ 
+         if (this._renderer) {
+@@ -1585,6 +1604,7 @@ export default class Display {
+ 
+             if (this._flushing) {
+                 this._flushing = false;
++                clearTimeout(this._flushTimeout);
+                 this.onflush();
+             }
+ 

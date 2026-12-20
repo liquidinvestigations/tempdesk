@@ -19,3 +19,15 @@ enabled = false
 # MCP servers are not configured here: the agent app starts its runtime with -c mcp_servers={} and runs the
 # servers itself from "mcpServers" in ~/.config/Interpreter/config.json (tempdesk-browser, tempdesk-osint, fetch,
 # markitdown, time). The agent calls them with: interpreter-app tools <server-id> <tool> --json '<args>'.
+
+# The runtime's definition of the profile's provider. The app writes it at run time (ensureProvider) only into
+# the runtime that runs chat turns; `interpreter-app tools <server> <tool>` runs in its MCP runtime, which then
+# failed with "Model provider `interpreter-app-custom-f753f9c0` not found". The id is the app's
+# buildAppManagedModelProviderId("custom"): "interpreter-app-custom-" + djb2 hex of "custom" (Workstation 0.2.281).
+# The same values as the profile above; the proxy replaces the key.
+[model_providers.interpreter-app-custom-f753f9c0]
+name = "tempdesk"
+base_url = "http://127.0.0.1:8781/v1"
+wire_api = "responses"
+requires_openai_auth = false
+experimental_bearer_token = "tempdesk-local"

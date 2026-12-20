@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: tempdesk <tempdesk@localhost>
+Date: Sun, 20 Dec 2026 14:14:05 +0200
+Subject: [PATCH 3/3] Cap the requested desktop at 3.0 megapixels, keeping the
+ aspect ratio
+
+---
+ core/display.js | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/core/display.js b/core/display.js
+index f4b868a..317cecd 100644
+--- a/core/display.js
++++ b/core/display.js
+@@ -18,6 +18,9 @@ import {Canvas2DRenderer} from "./renderers/Canvas2DRenderer";
+ import {WebGLRenderer} from "./renderers/WebGLRenderer";
+ import { perfLogger } from './util/performance-logger.js';
+ 
++// tempdesk: the largest desktop the client asks for (3.0 megapixels, in any orientation).
++const MAX_SCREEN_PIXELS = 3000000;
++
+ export default class Display {
+     constructor(target, rfb, isPrimaryDisplay, videoRenderingMode = 'canvas2d') {
+         Log.Debug(">> Display.constructor");
+@@ -311,6 +314,7 @@ export default class Display {
+         let width = max_width || this._screens[i].containerWidth;
+         let height = max_height || this._screens[i].containerHeight;
+         let scale = 1;
++        let serverSized = false;
+ 
+         //max the resolution of a single screen to 1280
+         if (
+@@ -323,6 +327,7 @@ export default class Display {
+         ) {
+             height = this._screens[i].serverReportedHeight;
+             width = this._screens[i].serverReportedWidth;
++            serverSized = true;
+         }
+         else if (width > 1280 && !disableLimit && resolutionQuality == 1 && streamMode == encodings.pseudoEncodingStreamingModeJpegWebp) {
+             height = Math.floor(1280 * (height/width)); //keeping the aspect ratio of original resolution, shrink y to match x
+@@ -352,6 +357,14 @@ export default class Display {
+             Log.Info('Small device with hDPI screen detected, auto scaling at ' + scaleRatio + ' to ' + width + 'x' + height);
+         }
+ 
++        // tempdesk: never ask for more than MAX_SCREEN_PIXELS, keeping the window's aspect ratio (the browser
++        // scales the picture up). A size the server chose itself is shown as it is.
++        if (!serverSized && width > 0 && height > 0 && width * height > MAX_SCREEN_PIXELS) {
++            const k = Math.sqrt(MAX_SCREEN_PIXELS / (width * height));
++            width = Math.max(2, Math.floor(width * k / 2) * 2);
++            height = Math.max(2, Math.floor(height * k / 2) * 2);
++        }
++
+         let clientServerRatioH = this._screens[i].containerHeight / height;
+         let clientServerRatioW = this._screens[i].containerWidth / width;
+ 

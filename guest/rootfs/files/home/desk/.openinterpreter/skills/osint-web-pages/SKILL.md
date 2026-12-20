@@ -81,7 +81,7 @@ Then:
    with `page.py embedded` and build the request from that.
 4. Write the working replay as a small script in the case folder and note the method in `notes.md`.
 
-The debug browser has no logins or cookies, by design. Your normal Brave (the person's window) cannot be
+The debug browser has no logins or cookies, by design. The person's Firefox cannot be
 captured: Chromium refuses debugging on its default profile. Do not copy the person's cookies into scripts
 unless they ask.
 
@@ -91,7 +91,7 @@ unless they ask.
 |---|---|---|---|---|
 | `page.py` (plain HTTP GET) | headers, metadata, embedded JSON, links | no | yes | depends on the site; Cloudflare/Akamai sites often answer 403 or a challenge page |
 | `netcapture.py` (headless or windowed Brave via DevTools Protocol) | every request the page makes, bodies | no | yes (like a normal visit) | as Brave over Tor: slower, more CAPTCHAs |
-| view-source in Brave (`view-source:URL`) | the same HTML, to read by eye | no | yes | yes |
+| view-source in Firefox (`view-source:URL`) | the same HTML, to read by eye | no | yes | yes |
 
 ## Pitfalls
 

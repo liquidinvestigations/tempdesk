@@ -6,7 +6,7 @@ a bot-check probe, and:
 * one attempt per URL in a fresh tab of the agent browser (private desks are already on Tor
   at the network level);
 * a bot check gets READ_PAGE_BOT_CHECK_WAIT_S (default 45 s) to clear: Anubis proof-of-work
-  pages solve themselves in a real browser, and a Cloudflare Turnstile checkbox is clicked with
+  pages solve themselves in a real browser, and a Turnstile checkbox is clicked with
   the desk's real pointer (turnstile.py), at most TURNSTILE_CLICKS times;
 * a page still on a check is reported as blocked, its tab closed, with the other ways to the
   text: later on another Tor exit, an archive, an onion address, Firefox ESR by computer use.

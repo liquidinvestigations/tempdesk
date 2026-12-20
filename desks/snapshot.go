@@ -46,7 +46,13 @@ const bootArgs = "console=ttyS0 reboot=k panic=1 pci=off init=/usr/sbin/overlay-
 	"systemd.show_status=0 init_on_free=1 ip=10.200.0.2::10.200.0.1:255.255.255.252:tempdesk:eth0:off"
 
 func newSnapshot(cfg *Config) *Snapshot {
-	return &Snapshot{cfg: cfg, state: "preparing", dir: filepath.Join(cfg.DataDir, "snap", cfg.GuestTag)}
+	return &Snapshot{cfg: cfg, state: "preparing", dir: filepath.Join(cfg.DataDir, "snap", snapshotKey(cfg))}
+}
+
+// snapshotKey names the snapshot: the guest and the machine size it was taken with. A snapshot keeps its
+// vCPU count and memory size, so a new DESK_VCPUS or DESK_MEMORY_MIB needs a new snapshot, like a new guest.
+func snapshotKey(cfg *Config) string {
+	return fmt.Sprintf("%s-c%d-m%d", cfg.GuestTag, cfg.DeskVCPUs, cfg.DeskMemMiB)
 }
 
 func (s *Snapshot) Status() (string, string) {
@@ -79,7 +85,7 @@ func (s *Snapshot) Ensure() {
 	for attempt := 1; ; attempt++ {
 		if _, err := os.Stat(filepath.Join(s.dir, "ready")); err == nil {
 			s.set("ready", "")
-			log.Printf("snapshot %s ready", s.cfg.GuestTag)
+			log.Printf("snapshot %s ready", snapshotKey(s.cfg))
 			s.cleanOld()
 			return
 		}
@@ -95,10 +101,10 @@ func (s *Snapshot) Ensure() {
 }
 
 func (s *Snapshot) cleanOld() {
-	for _, sub := range []string{"snap", "guest"} {
+	for sub, keep := range map[string]string{"snap": snapshotKey(s.cfg), "guest": s.cfg.GuestTag} {
 		ents, _ := os.ReadDir(filepath.Join(s.cfg.DataDir, sub))
 		for _, e := range ents {
-			if e.Name() != s.cfg.GuestTag {
+			if e.Name() != keep {
 				log.Printf("removing old %s/%s", sub, e.Name())
 				_ = os.RemoveAll(filepath.Join(s.cfg.DataDir, sub, e.Name()))
 			}
@@ -158,9 +164,10 @@ func (s *Snapshot) build() error {
 			return err
 		}
 	}
-	// Ready: the panel, the default browser's window (Brave; Firefox ESR is not open at start) and the agent
-	// app's window.
-	ready := `pgrep -x xfce4-panel >/dev/null && runuser -u desk -- env DISPLAY=:1 xdotool search --onlyvisible --class "^brave-browser$" >/dev/null && runuser -u desk -- env DISPLAY=:1 xdotool search --name "^Interpreter$" >/dev/null && curl -fs -o /dev/null -m 2 http://127.0.0.1:6901/ && echo READY`
+	// Ready: the panel, the person's browser window (Firefox ESR, class firefox-esr; Brave is the agent's and
+	// starts on its first use), the agent app's window, and the app's model profile still in its config.toml
+	// (its first start can drop it; tempdesk-agent restores it).
+	ready := `pgrep -x xfce4-panel >/dev/null && runuser -u desk -- env DISPLAY=:1 xdotool search --onlyvisible --class "firefox" >/dev/null && runuser -u desk -- env DISPLAY=:1 xdotool search --name "^Interpreter$" >/dev/null && grep -q onboarding:custom-tempdesk /home/desk/.openinterpreter/config.toml && curl -fs -o /dev/null -m 2 http://127.0.0.1:6901/ && echo READY`
 	deadline := time.Now().Add(4 * time.Minute)
 	for {
 		out, _ := vm.Run(ready, 15*time.Second)
@@ -217,8 +224,8 @@ func (s *Snapshot) build() error {
 	}
 	var st syscall.Stat_t
 	_ = syscall.Stat(filepath.Join(tmp, "vm.mem"), &st)
-	info := fmt.Sprintf("tag=%s built=%s mem_mib=%d punched_mib=%d allocated_mib=%d dig_ms=%d\n", s.cfg.GuestTag,
-		time.Now().UTC().Format(time.RFC3339), s.cfg.DeskMemMiB, punched>>20, st.Blocks*512>>20, time.Since(t2).Milliseconds())
+	info := fmt.Sprintf("tag=%s built=%s vcpus=%d mem_mib=%d punched_mib=%d allocated_mib=%d dig_ms=%d\n", s.cfg.GuestTag,
+		time.Now().UTC().Format(time.RFC3339), s.cfg.DeskVCPUs, s.cfg.DeskMemMiB, punched>>20, st.Blocks*512>>20, time.Since(t2).Milliseconds())
 	log.Print("snapshot: " + strings.TrimSpace(info))
 	if err := os.WriteFile(filepath.Join(tmp, "ready"), []byte(info), 0o444); err != nil {
 		return err

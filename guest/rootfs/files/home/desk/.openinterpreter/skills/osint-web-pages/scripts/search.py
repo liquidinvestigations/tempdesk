@@ -10,7 +10,7 @@ reason is in "tried"). Searches are spaced 8 s apart: DuckDuckGo CAPTCHAs bursts
 
 Why curl: on Tor exits DuckDuckGo shows an image CAPTCHA to Python's HTTP client but answers curl normally
 (checked from a private desk on 2026-12-19), so the requests are made with the desk's curl. Google, Brave
-Search, Startpage, Mojeek and Qwant block or CAPTCHA Tor exits; use them in Brave if the person wants to.
+Search, Startpage, Mojeek and Qwant block or CAPTCHA Tor exits; use them in Firefox if the person wants to.
 Results are leads, not evidence: open and cite the pages themselves.
 """
 import argparse
@@ -218,7 +218,7 @@ def main():
     json.dump({"retrieved_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "query": q, "engine": None,
                "search_url": None, "count": 0, "results": [], "tried": tried,
                "next": "All engines blocked or empty. Wait ~10 minutes (new Tor circuit) and retry, rephrase, or search "
-                       "in Brave where the person can solve a CAPTCHA."}, sys.stdout, indent=1, ensure_ascii=False)
+                       "in Firefox (computer use), where the person can solve a CAPTCHA."}, sys.stdout, indent=1, ensure_ascii=False)
     print()
     return 1
 

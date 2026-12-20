@@ -1,4 +1,4 @@
-"""Click a Cloudflare Turnstile checkbox with the desk's real pointer.
+"""Click a Turnstile checkbox with the desk's real pointer.
 
 Turnstile tells a click that CDP synthesizes (Input.dispatchMouseEvent) from one the window
 system delivers, and it watches the pointer move before the click. So the checkbox is located

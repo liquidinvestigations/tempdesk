@@ -31,8 +31,8 @@ desks/guest-push.sh && desks/deploy/apply.sh     # guest: artifact g<commit of g
 - `apply.sh` deploys the desks image of the current commit with the guest artifact of the last commit
   that changed `guest/`.
 - **Restarting desks ends the running desks.**
-- With a new guest, desks builds a new snapshot at start (about 2 minutes). It removes the old snapshot
-  once the new one is ready.
+- With a new guest, or a new `DESK_VCPUS` or `DESK_MEMORY_MIB`, desks builds a new snapshot at start (about
+  2 minutes). It removes the old snapshot once the new one is ready.
 
 Desk sizes, slots and limits are environment variables in
 [desks/deploy/desks.yaml](../desks/deploy/desks.yaml) ([architecture.md](architecture.md#settings)).
@@ -121,6 +121,31 @@ the desks' swap files. The reboot interrupts the platform and the desks for abou
 ```sh
 tmp/pw-venv/bin/python platform/test/acceptance.py [login invite desks vpn usage]
 ```
+
+### Test desks (test-user)
+
+`platform/test/testdesk.py` starts and drives desks of the account test-user, so a change can be tried in
+a real desk from the admin machine: no browser, no VNC client, no typing into a console. It needs
+`TEST_USERS=1`, the WireGuard tunnel and `tmp/pw-venv` (as above), and it refuses every desk that test-user
+does not own. `DESK` is a desk id or `-` for test-user's newest desk.
+
+```sh
+T="tmp/pw-venv/bin/python platform/test/testdesk.py"
+$T start                                  # a private desk (--kind normal for the server's address); prints its id
+$T exec - 'nproc; pgrep -a firefox-esr'   # a root command; --user desk runs as the desk user on its display
+$T shot -                                 # screenshot -> tmp/testdesk/<id>.jpg
+$T say - --new "open congress.gov in the browser and read me the page title"
+$T agent - --wait 300                     # the agent's session as text (calls, outputs), after the turn ends
+$T windows - ; $T x - key ctrl+l          # windows, and any xdotool action
+$T get - /home/desk/Desktop/x/report.md tmp/report.md ; $T put - local.txt /tmp/local.txt
+$T applog - 'INTERPRETER_CLI_TOOL|turn_error'   # the agent app's log
+$T view -                                 # the desk in a local browser window, logged in as test-user
+$T end --all
+```
+
+The test-user session is kept in `tmp/testdesk/` (gitignored), so only the first command of a day asks
+for a TOTP code. Commands go through the desk's serial console (`desks exec`), one at a time, with stdin
+closed: a command that waits for input cannot block the console.
 
 `platform/test/vpn-isolation.sh` makes two temporary WireGuard devices of test-user (rootless podman, kernel
 WireGuard) and checks that a device reaches only Envoy on 10.77.0.1:443: not the other device, pods,

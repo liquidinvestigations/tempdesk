@@ -52,7 +52,7 @@ kill $(cat data/server.pid)                                                     
   `pkill -f pattern` also matches your own shell; if you must use it, write `pkill -f '[a]pp.py'`.
 - Recursive force-deletes are refused by the runtime: overwrite or leave files.
 - Test the real path end to end: one request per endpoint with curl, the error case (empty input, source
-  down), then open the page in Brave and look at it (ui-design checklist). Fix what you see.
+  down), then open the page in Firefox and look at it (ui-design checklist). Fix what you see.
 - A test file (`test_app.py` with plain `assert`s, run by `.venv/bin/python -m pytest` after installing
   pytest) is worth it when there is parsing logic; keep it fast and offline (save a sample response).
 

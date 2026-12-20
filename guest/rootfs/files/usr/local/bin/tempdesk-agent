@@ -11,4 +11,23 @@ export INTERPRETER_DISABLE_SIMPLE_OVERLAY=1
 # No remote control (it needs an account): without this the runtime logs "waiting to resolve remote control
 # preference until authentication is available" once a second into its log database.
 export CODEX_INTERNAL_APP_SERVER_REMOTE_CONTROL_DISABLED=1
-exec /opt/Interpreter/interpreter
+# On its first start the app and its two runtimes rewrite ~/.openinterpreter/config.toml at the same moment
+# (MCP servers synced into it, profiles "repaired"). In one snapshot build (2026-12-20, Firefox starting
+# alongside) that rewrite left `profiles = []`, and every desk from that snapshot answered "Profile
+# onboarding:custom-tempdesk was not found". So for the first 90 s: if the model profile is gone, put the
+# shipped file back and start the app once more (measured: the second start keeps the profile).
+cfg=/home/desk/.openinterpreter/config.toml
+shipped=/usr/share/tempdesk/agent/openinterpreter-config.toml
+/opt/Interpreter/interpreter &
+pid=$!
+i=0
+while [ $i -lt 45 ] && kill -0 $pid 2>/dev/null; do
+  sleep 2; i=$((i+1))
+  if ! grep -q 'onboarding:custom-tempdesk' "$cfg" 2>/dev/null; then
+    echo "tempdesk-agent: the model profile was dropped from $cfg; restoring it and restarting the app" >&2
+    kill $pid 2>/dev/null; sleep 3; pkill -f '^/opt/Interpreter/' 2>/dev/null; sleep 1
+    cp "$shipped" "$cfg"
+    exec /opt/Interpreter/interpreter
+  fi
+done
+wait $pid

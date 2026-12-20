@@ -3,7 +3,7 @@
 | You have | You want | Look in | Command / place | Notes |
 |---|---|---|---|---|
 | a brand or trade name | the legal entities | sanctions lists, Wikidata, web search, the website's imprint/terms page | `sanctions`, `wikidata`, `search.py "NAME" --site ...` | one brand often = several companies in several countries |
-| a legal name + country | registry number, status, address, officers | the national register | `fr`, `no`, `cz`, `uk` (key), others in Brave | the register is the primary source; cite it |
+| a legal name + country | registry number, status, address, officers | the national register | `fr`, `no`, `cz`, `uk` (key), others in Firefox | the register is the primary source; cite it |
 | a company | its parent companies | GLEIF (LEI relationships), annual reports, SEC filings | `lei NAME --tree`, `sec NAME` | GLEIF parents = accounting consolidation, not people |
 | a company | its beneficial owners (people) | public beneficial-owner registers (UK PSC, some EU states), leaks, court files | `uk NAME --psc` (key), `leaks` | many EU registers closed public access in 2022-2023 |
 | a person in a public role | companies they direct | registers with officer search (UK, NO, FR), OpenCorporates (browser), leaks | `uk`, `no --roles`, `fr`, `leaks` | match on more than the name: birth month/year, address, nationality |

@@ -534,7 +534,7 @@ def cmd_reverse(a):
         {"engine": "Bing Visual Search", "url": f"https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={q}"},
         {"engine": "Yandex Images", "url": f"https://yandex.com/images/search?rpt=imageview&url={q}"},
         {"engine": "TinEye (sort oldest first)", "url": f"https://tineye.com/search?url={q}&sort=crawl_date&order=asc"},
-    ], "note": ("Open each URL in Brave. The engine fetches the image itself. Yandex is often best for "
+    ], "note": ("Open each URL in Firefox. The engine fetches the image itself. Yandex is often best for "
                 "faces/places in Eastern Europe, TinEye for oldest copy, Google Lens for objects/landmarks. "
                 "Over Tor, Google/Bing/Yandex often show CAPTCHAs.")})
 

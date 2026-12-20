@@ -52,5 +52,5 @@ clickable times. Rendered: `references/starter.png`.
    "WORD". Try another word or a shorter phrase."
 4. Copy the starter into the app's `templates/index.html`, wire the form to the existing API, render the
    result list from JSON.
-5. Open `http://127.0.0.1:5000` in Brave, screenshot, go through the checklist in SKILL.md, fix.
+5. Open `http://127.0.0.1:5000` in Firefox, screenshot, go through the checklist in SKILL.md, fix.
 6. Tell the person the address and what the page does, in two sentences.

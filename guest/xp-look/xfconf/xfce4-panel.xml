@@ -32,8 +32,8 @@
       <property name="menu-width" type="int" value="380"/>
       <property name="menu-height" type="int" value="480"/>
       <property name="favorites" type="array">
-        <value type="string" value="brave-browser.desktop"/>
         <value type="string" value="firefox-esr.desktop"/>
+        <value type="string" value="brave-browser.desktop"/>
         <value type="string" value="interpreter.desktop"/>
         <value type="string" value="xfce4-terminal.desktop"/>
         <value type="string" value="thunar.desktop"/>

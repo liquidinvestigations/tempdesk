@@ -27,4 +27,4 @@ Notes:
 - One query returns at most about 100 items. For longer periods, split with `after:`/`before:` windows.
 - `published` is when Google indexed the item, usually within minutes of publication, sometimes later.
 - Search in the language of the place: Greek-language outlets were hours ahead of English ones in testing.
-- The feed has no article text. Open the publisher's page (Brave) to read and cite it.
+- The feed has no article text. Open the publisher's page (Firefox) to read and cite it.

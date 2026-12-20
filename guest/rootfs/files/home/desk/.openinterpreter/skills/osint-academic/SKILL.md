@@ -44,7 +44,7 @@ meanwhile and retry OpenAlex later. If the person gave a key (openalex.org/setti
 `export OPENALEX_API_KEY=...`. Never write keys into files on the
 Desktop.
 
-Full texts: use `open_access_url` from the output, or the publisher page in Brave. Do not use shadow
+Full texts: use `open_access_url` from the output, or the publisher page in Firefox. Do not use shadow
 libraries.
 
 ## Vetting an expert

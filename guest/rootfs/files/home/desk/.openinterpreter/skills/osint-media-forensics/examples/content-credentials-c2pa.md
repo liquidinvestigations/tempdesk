@@ -74,5 +74,5 @@ trust list, so the signer cannot be confirmed (c2patool 0.27.23, manifest saved 
 ## Pitfalls
 
 - `media.py` only detects the C2PA block; it does not validate it. Use `c2patool` (or
-  contentcredentials.org/verify in Brave) for the content and the validation status.
+  contentcredentials.org/verify in Firefox) for the content and the validation status.
 - Save the full manifest JSON into `sources/` and add it to the ledger: it is the evidence, not your summary.

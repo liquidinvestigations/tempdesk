@@ -26,7 +26,7 @@ $T mmsi 538001234                  # ship MMSI -> station type and flag state, p
 ## Aircraft workflow
 
 1. Identify: `aircraft --reg` or `--hex`. `registry` gives owner and type; `live` is empty when it is not flying.
-2. Watch it on a map in Brave: `https://globe.adsb.lol/?icao=<hex>` or `https://globe.adsbexchange.com/?icao=<hex>`.
+2. Watch it on a map in Firefox: `https://globe.adsb.lol/?icao=<hex>` or `https://globe.adsbexchange.com/?icao=<hex>`.
    Both show today's track; the replay button shows recent days (ADS-B Exchange web, not the API).
 3. Owner: US tail numbers (N…) → `https://registry.faa.gov/AircraftInquiry/Search/NNumberResult?nNumberTxt=N628TS`.
    Other countries have national registers (G-INFO UK, etc.). Owners are often trusts or shell LLCs: follow with

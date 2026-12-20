@@ -1,0 +1,159 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Devon Krisman <844724+dkrisman@users.noreply.github.com>
+Date: Mon, 9 Nov 2026 21:15:37 -0500
+Subject: [PATCH 1/3] Refresh areas whose rects were dropped before reaching
+ the canvas
+
+Rects are rendered through the async frame queue. When a frame is
+dropped or forced out of the queue, its rects (and QOI decodes still
+running in workers for it) are discarded: late rects are counted in
+_droppedRects and thrown away. The server believes the client has those
+areas, so nothing repaints them until they change again, leaving stale
+or blank blocks on screen. This is easy to hit on connect or after a
+resize on a link with some latency, when the first full lossless frame
+is still decoding as the next frames arrive.
+
+Report the bounds of every discarded rect (late rects, rects of dropped
+frames, images skipped when a frame is forced, QOI queue overflow) via a
+new Display.onrectslost callback, coalesced once per task, and have RFB
+send a non-incremental FramebufferUpdateRequest for that area so the
+server sends it again.
+---
+ core/decoders/tight.js |  4 +++-
+ core/display.js        | 42 ++++++++++++++++++++++++++++++++++++++++++
+ core/rfb.js            | 19 +++++++++++++++++++
+ 3 files changed, 64 insertions(+), 1 deletion(-)
+
+diff --git a/core/decoders/tight.js b/core/decoders/tight.js
+index fa25965..76f50ad 100644
+--- a/core/decoders/tight.js
++++ b/core/decoders/tight.js
+@@ -178,7 +178,9 @@ export default class TightDecoder {
+                 this._processRectQ();
+             } else {
+                 Log.Warn("QOI queue exceeded limit.");
+-                this._qoiRects.splice(0, 500);
++                for (const lost of this._qoiRects.splice(0, 500)) {
++                    display.markRectLost(lost.x, lost.y, lost.width, lost.height);
++                }
+             }
+             
+         }
+diff --git a/core/display.js b/core/display.js
+index 93fef11..b59d320 100644
+--- a/core/display.js
++++ b/core/display.js
+@@ -180,6 +180,9 @@ export default class Display {
+         // ===== EVENT HANDLERS =====
+ 
+         this.onflush = () => {  }; // A flush request has finished
++        this.onrectslost = (x, y, width, height) => {  }; // Rects were dropped before reaching the canvas
++
++        this._lostBounds = null;
+ 
+         this._broadcastChannel = new BroadcastChannel(`channel_${this.screenID}`);
+         if (!this._isPrimaryDisplay) {
+@@ -1139,6 +1142,42 @@ export default class Display {
+         }
+     }
+ 
++    /*
++    A rect is about to be discarded without reaching the canvas. The server
++    believes the client has it, so nothing will repaint that area until it
++    changes again. Collect the lost areas and report their bounds once per
++    task, so the owner can ask the server to send them again.
++    */
++    markRectLost(x, y, width, height) {
++        if (!(width > 0 && height > 0)) {
++            return;
++        }
++
++        if (this._lostBounds === null) {
++            this._lostBounds = { left: x, top: y, right: x + width, bottom: y + height };
++            setTimeout(() => {
++                const b = this._lostBounds;
++                this._lostBounds = null;
++                this.onrectslost(b.left, b.top, b.right - b.left, b.bottom - b.top);
++            }, 0);
++        } else {
++            const b = this._lostBounds;
++            b.left = Math.min(b.left, x);
++            b.top = Math.min(b.top, y);
++            b.right = Math.max(b.right, x + width);
++            b.bottom = Math.max(b.bottom, y + height);
++        }
++    }
++
++    _rectLost(rect) {
++        switch (rect.type) {
++            case 'flip':
++            case 'transparent':
++                return;
++        }
++        this.markRectLost(rect.x, rect.y, rect.width, rect.height);
++    }
++
+     /*
+     Process incoming rects into a frame buffer, assume rects are out of order due to either UDP or parallel processing of decoding
+     */
+@@ -1188,6 +1227,7 @@ export default class Display {
+             if (rect.frame_id < oldestFrameID) {
+                 //rect is older than any frame in the queue, drop it
+                 this._droppedRects++;
++                this._rectLost(rect);
+                 switch (rect.type) {
+                     case 'video_frame':
+                         rect.frame?.close();
+@@ -1214,6 +1254,7 @@ export default class Display {
+                         if (droppedRect.type === 'video_frame') {
+                             droppedRect.frame?.close();
+                         }
++                        this._rectLost(droppedRect);
+                     }
+ 
+                     this._asyncFrameQueue.shift();
+@@ -1271,6 +1312,7 @@ export default class Display {
+                     if (this._asyncFrameQueue[frameIx][2][currentFrameRectIx].img && !this._asyncFrameQueue[frameIx][2][currentFrameRectIx].img.complete) {
+                         this._asyncFrameQueue[frameIx][2][currentFrameRectIx].type = 'skip';
+                         this._droppedRects++;
++                        this._rectLost(this._asyncFrameQueue[frameIx][2][currentFrameRectIx]);
+                     }
+                 }
+ 
+diff --git a/core/rfb.js b/core/rfb.js
+index ffa9760..980e066 100644
+--- a/core/rfb.js
++++ b/core/rfb.js
+@@ -299,6 +299,7 @@ export default class RFB extends EventTargetMixin {
+             throw exc;
+         }
+         this._display.onflush = this._onFlush.bind(this);
++        this._display.onrectslost = this._onRectsLost.bind(this);
+ 
+         // populate decoder array with objects
+         this._decoders[encodings.encodingRaw] = new RawDecoder();
+@@ -3886,6 +3887,24 @@ export default class RFB extends EventTargetMixin {
+         }
+     }
+ 
++    // The display dropped rects (late decodes, dropped or forced frames).
++    // Ask for that area again; a non-incremental request makes the server
++    // resend it even though it hasn't changed.
++    _onRectsLost(x, y, width, height) {
++        if (this._rfbConnectionState !== 'connected') { return; }
++
++        const left = Math.max(0, x);
++        const top = Math.max(0, y);
++        const right = Math.min(this._fbWidth, x + width);
++        const bottom = Math.min(this._fbHeight, y + height);
++        if (right <= left || bottom <= top) { return; }
++
++        Log.Debug("Requesting refresh of lost area " + left + "," + top + " " +
++                  (right - left) + "x" + (bottom - top));
++        RFB.messages.fbUpdateRequest(this._sock, false, left, top,
++                                     right - left, bottom - top);
++    }
++
+     _handleUdpRect(data, frame_id) {
+         let frame = {
+             x: (data[0] << 8) + data[1],

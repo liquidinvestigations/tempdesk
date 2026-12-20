@@ -43,7 +43,7 @@ Only set a key if the person gives one. Never print a key into a saved file.
 
 - `SEC_USER_AGENT` (required for `sec`, `sec-search`): SEC refuses clients that do not declare a name and an
   email. Never ask for, set or invent one: it would identify the person to sec.gov. Unless the person set it
-  themselves, search EDGAR in Brave instead: https://www.sec.gov/edgar/search/.
+  themselves, search EDGAR in Firefox instead: https://www.sec.gov/edgar/search/.
 - `COMPANIES_HOUSE_KEY` for `uk`: https://developer.company-information.service.gov.uk/get-started.
   Without it, use https://find-and-update.company-information.service.gov.uk/search?q=NAME in the browser
   (officers and PSC tabs are public).
@@ -81,7 +81,7 @@ None of these contact the company or person you research. Visiting the company's
 
 ## Registries without an API (use the browser)
 
-Checked that each opens on 2026-12-19. Some show a captcha or block scripts: use Brave, not curl.
+Checked that each opens on 2026-12-19. Some show a captcha or block scripts: use read_page or Firefox, not curl.
 
 - Romania: https://www.onrc.ro/ (official, paid extracts), https://www.listafirme.ro/ (free summary)
 - Greece: https://publicity.businessportal.gr/ (GEMI)
@@ -136,7 +136,7 @@ Checked that each opens on 2026-12-19. Some show a captcha or block scripts: use
 ## Verify and cite
 
 - For each claim give: what, the `source_url`, the register name, the record ID, `retrieved_at`.
-- Open the most important `source_url`s in Brave and save the page (Ctrl+S) or a PDF into the case folder.
+- Open the most important `source_url`s in Firefox and save the page (Ctrl+S) or a PDF into the case folder.
 - Prefer the official register over aggregators. If two sources disagree, report both.
 
 ## Examples

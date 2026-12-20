@@ -22,7 +22,7 @@ S=/home/desk/.openinterpreter/skills/osint-social-media/scripts/social.py
 E=/home/desk/.openinterpreter/skills/osint-investigation/scripts/evidence.py
 python3 -I $S x-post https://x.com/jack/status/20 > $OSINT_CASE/sources/x-jack-20.json
 python3 -I $E url https://x.com/jack/status/20 --archive --note "first X post, oEmbed has date only"
-# then open the post in Brave, take a screenshot, and: python3 -I $E file /home/desk/Desktop/<shot>.png --source-url https://x.com/jack/status/20
+# then open the post in Firefox, take a screenshot, and: python3 -I $E file /home/desk/Desktop/<shot>.png --source-url https://x.com/jack/status/20
 python3 -I $S telegram durov > $OSINT_CASE/sources/tg-durov-p1.json
 python3 -I $S telegram durov --before 563 > $OSINT_CASE/sources/tg-durov-p2.json
 python3 -I $S masto-profile EFF@mastodon.social > $OSINT_CASE/sources/masto-eff.json
@@ -65,7 +65,7 @@ python3 -I $S masto-profile EFF@mastodon.social > $OSINT_CASE/sources/masto-eff.
 
 - X: oEmbed confirms the text and author and gives the date (21 March 2006) but no time and no counts.
   The 15 kB page evidence.py saved is X's JavaScript shell without the post text, and Save Page Now
-  failed (523). The evidence for an X post is the oEmbed JSON plus a Brave screenshot added with
+  failed (523). The evidence for an X post is the oEmbed JSON plus a Firefox screenshot added with
   `evidence.py file`; retry the Wayback capture later or check for an existing one (osint-archives).
 - Telegram: each post has an exact UTC time, a view count at retrieval time and a permanent link
   (`t.me/durov/563`). `forwarded_from` shows when a post was copied from another channel.
@@ -91,5 +91,5 @@ empowered by AI" (https://t.me/durov/563, 2.79 million views when retrieved on 2
 
 - View counts and follower counts change. Always state the retrieval date with them.
 - X post text in oEmbed is the rendered text: links are shortened and media are missing. For images,
-  open the post in Brave (computer use) and save a screenshot as evidence (`evidence.py file`).
+  open the post in Firefox (computer use) and save a screenshot as evidence (`evidence.py file`).
 - Telegram pages list posts oldest-to-newest within the page; sort by `date` before quoting "the latest".

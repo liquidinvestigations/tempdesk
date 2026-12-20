@@ -51,10 +51,14 @@ NAV_TIMEOUT_MS = int(float(os.getenv("BROWSER_NAV_TIMEOUT", "30")) * 1000)
 ACTION_TIMEOUT_MS = int(float(os.getenv("BROWSER_ACTION_TIMEOUT", "15")) * 1000)
 
 #: The flags of /usr/local/bin/tempdesk-brave, plus what an automated window needs.
+#: WebGL in software (SwiftShader), not --disable-gpu: with --disable-gpu Brave has no WebGL at all, which
+#: bot checks see. Measured over Tor in a desk (2026-12-20, read_page of congress.gov, a fresh browser per
+#: read, variants alternated): --disable-gpu passed Cloudflare 6 of 8, SwiftShader WebGL 8 of 8, same time
+#: per read (16-19 s). Compositing stays in software either way.
 BRAVE_FLAGS = [
     "--force-renderer-accessibility", "--disable-component-update", "--no-first-run",
     "--no-default-browser-check", "--disable-background-networking", "--renderer-process-limit=3",
-    "--disable-gpu", "--disable-gpu-compositing", "--password-store=basic",
+    "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-gpu-compositing", "--password-store=basic",
     "--disable-features=BackForwardCache,MediaRouter,OptimizationHints",
     "--class=TempdeskAgentBrowser", "--disk-cache-size=67108864",
     "--disable-backgrounding-occluded-windows", "--window-position=40,30", f"--window-size={WINDOW}",

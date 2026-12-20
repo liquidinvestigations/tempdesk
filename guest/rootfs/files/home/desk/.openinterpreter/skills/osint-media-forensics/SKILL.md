@@ -49,7 +49,7 @@ Work in `/home/desk/Desktop/<case>/`. Keep the original untouched; work on copie
    - Camera clock may be wrong or in another time zone; `creation_time` in MP4 is usually UTC.
 3. **First-seen search.** Find the earliest copy online: `reverse` gives Google Lens, Bing, Yandex and
    TinEye links (TinEye sorted oldest first). For video, run `frames`, pick 3-5 distinctive stills
-   (signs, buildings, skyline, faces only if needed) and upload them by hand in Brave on each engine's
+   (signs, buildings, skyline, faces only if needed) and upload them by hand in Firefox on each engine's
    page. Also search the caption/keywords on the platform itself and on archives (osint-archives).
    An older copy with a different context = the claim is false or recycled.
 4. **Content checks.** Compare what is visible with the claim: weather that day (historic weather
@@ -68,7 +68,7 @@ Work in `/home/desk/Desktop/<case>/`. Keep the original untouched; work on copie
 - Error level analysis (ELA, e.g. FotoForensics) is easy to misread: re-saving, resizing and
   screenshots change it. Use it only to choose where to look closer.
 - **C2PA / Content Credentials:** `meta` reports `c2pa_jumbf_present` (JPEG APP11 / PNG caBX) and XMP
-  hints. To read and validate a manifest, open https://contentcredentials.org/verify in Brave and upload
+  hints. To read and validate a manifest, open https://contentcredentials.org/verify in Firefox and upload
   the file, or run the preinstalled `c2patool FILE`. Most media has no C2PA; "No claim found" means none,
   and absence proves nothing. For metadata `media.py` does not read (maker notes, XMP edit history,
   embedded thumbnails), use the preinstalled `exiftool -a -G1 -s FILE`.
@@ -90,7 +90,7 @@ Work in `/home/desk/Desktop/<case>/`. Keep the original untouched; work on copie
 | Google Lens / Bing / Yandex / TinEye | earlier copies of an image | no | no (engine fetches image) | often CAPTCHA |
 | contentcredentials.org/verify | C2PA manifest | no | no (uploads file to Adobe-run site) | usually |
 | FotoForensics (ELA) | error level analysis | no | uploads file publicly | usually |
-| InVID-WeVerify plugin | video keyframes, many tools | no | no | n/a (Brave extension, not installed) |
+| InVID-WeVerify plugin | video keyframes, many tools | no | no | n/a (browser extension, not installed) |
 
 Uploading a file to any website gives it to that site. Do not upload unpublished leaked material or
 images of vulnerable people; use the offline commands and URL-based search of already-public copies.

@@ -377,7 +377,11 @@ sequenceDiagram
 
    desks then waits for KasmVNC.
 5. **Session.** `https://desks.DOMAIN/d/<id>/` serves the KasmVNC web client from desks itself and proxies
-   only its WebSocket, to the owner only. No cookie or identity header reaches the desk.
+   only its WebSocket, to the owner only. No cookie or identity header reaches the desk. The client is
+   KasmVNC 1.5.2's, built with our patches ([desks/kasm-client/](../desks/kasm-client/)): it asks the server
+   again for areas it dropped before drawing them (otherwise they stay stale or black), and it resizes the
+   desk to the window but never above 3.0 megapixels, keeping the window's aspect ratio (the browser scales
+   the picture up).
 6. **End.** A desk ends:
    - when its owner presses End;
    - when an admin presses End;
@@ -391,7 +395,8 @@ sequenceDiagram
 ### The warm snapshot
 
 The snapshot is built by desks on the node, because it is CPU-specific. This happens at the first start
-and whenever `GUEST_TAG` changes, and takes about 2 minutes:
+and whenever `GUEST_TAG`, `DESK_VCPUS` or `DESK_MEMORY_MIB` changes (a snapshot keeps its vCPU count and
+memory size), and takes about 2 minutes:
 
 1. Pull the guest artifact (`registry.DOMAIN/tempdesk/guest:<tag>`: kernel and rootfs, each blob's sha256
    checked).
@@ -477,12 +482,12 @@ One image for every desk: [guest/](../guest/), built by `desks/guest-push.sh` in
 | Kernel | Linux 6.18 longterm with Firecracker's CI config plus [guest/kernel/tempdesk.config](../guest/kernel/tempdesk.config): zswap with zstd, dm-crypt |
 | Root | Debian 13, read-only. `overlay-init` puts a tmpfs overlay over it, so every write (home, /etc, /tmp) is RAM and is gone when the desk ends |
 | Desktop | KasmVNC (X server and web client, port 6901) and XFCE with an XP-like look (the GPL B00merang Luna theme, a free Tahoma-metric font, our wallpaper and logo) |
-| Browsers | Brave is the default, Firefox ESR is in the start menu. Both have uBlock Origin from the image, DuckDuckGo search, and memory-saving settings |
+| Browsers | Firefox ESR is the person's browser: the default, open at session start, driven by the agent through computer use when the person should see a page or a bot check needs it. Brave is the agent browser (below) and is in the start menu. Both have uBlock Origin from the image, DuckDuckGo search, and memory-saving settings; Brave draws WebGL in software (SwiftShader), because without WebGL Cloudflare refused it more often. Firefox skips its Local Network Access checks for Cloudflare's domains only: on private desks its prompt during Cloudflare checks left them looping |
 | Office and media | LibreOffice Writer, Calc and Impress; pandoc; ffmpeg |
 | Agent | Interpreter Workstation (Open Interpreter's desktop app), open in the snapshot, with its Linux computer-use driver |
 | Research tools | Python with venv and pip; Node.js 24 with npm; ExifTool, c2patool, subfinder and uv from pinned, checksum-verified downloads ([versions.env](../guest/versions.env)); yt-dlp, maigret, sherlock, trafilatura and mcp-server-fetch installed with uv at fixed versions into `/opt/tempdesk-tools`. When a site change breaks one (yt-dlp first), the agent installs the current release into its home with the osint-tools skill |
-| Skills | in `~/.openinterpreter/skills/` ([guest/rootfs/files/home/desk/.openinterpreter/skills/](../guest/rootfs/files/home/desk/.openinterpreter/skills/)): `osint-investigation` (method, ethics, case folders, evidence ledger) and one `osint-*` skill per source family (web search and pages, archives, social media, YouTube, news, domains and IPs, companies and records, academic literature, media forensics, geolocation, aircraft and ships), `osint-tor` (what blocks Tor exits, onion mirrors, archived copies), `osint-tools`, `software-python` and `ui-design`. Each has a SKILL.md, standard-library scripts and worked examples; every script was run directly and from a private desk over Tor |
-| MCP servers | `tempdesk-browser` ([guest/agent-tools](../guest/agent-tools/)): `web_search` over many engines at once, `read_page` and `browser_*` tools in the agent browser, a second Brave on the desk's screen driven by nodriver, with `@playwright/mcp` on Patchright (no `Runtime.enable`) for clicks and typing. `read_page` runs its scripts in an isolated world of the page and clicks a Cloudflare Turnstile checkbox with the X pointer; a page that stays on a check comes back blocked, with the other routes to its text. `tempdesk-osint` ([tempdesk-osint-mcp](../guest/rootfs/files/usr/local/bin/tempdesk-osint-mcp)): every OSINT script as a tool; `fetch` ([tempdesk-fetch-mcp](../guest/rootfs/files/usr/local/bin/tempdesk-fetch-mcp)): a page as markdown; `time` and `markitdown`. All in `mcpServers` of the app's [config.json](../guest/rootfs/files/home/desk/.config/Interpreter/config.json): the app starts its runtime with `mcp_servers={}` and runs MCP servers itself |
+| Skills | in `~/.openinterpreter/skills/` ([guest/rootfs/files/home/desk/.openinterpreter/skills/](../guest/rootfs/files/home/desk/.openinterpreter/skills/)): `osint-investigation` (method, ethics, case folders, evidence ledger) and one `osint-*` skill per source family (web search and pages, archives, social media, YouTube, news, domains and IPs, companies and records, academic literature, media forensics, geolocation, aircraft and ships), `osint-tor` (what blocks Tor exits, onion mirrors, archived copies), `osint-tools`, `software-python`, `ui-design`, and `desk-browsers` (which browser and tool for which job; full flows for computer use in Firefox, the agent browser and `read_page`, with `cu_state.py`, which cuts a computer-use state of 2,000-7,000 tokens to its page controls). Each has a SKILL.md, standard-library scripts and worked examples; every script was run directly and from a private desk over Tor |
+| MCP servers | `tempdesk-browser` ([guest/agent-tools](../guest/agent-tools/)): `web_search` over many engines at once, `read_page` and `browser_*` tools in the agent browser, a Brave window of its own on the desk's screen driven by nodriver, with `@playwright/mcp` on Patchright (no `Runtime.enable`) for clicks and typing. `read_page` runs its scripts in an isolated world of the page and clicks checkboxes with the X pointer; a page that stays on a check comes back blocked, with the other routes to its text. `tempdesk-osint` ([tempdesk-osint-mcp](../guest/rootfs/files/usr/local/bin/tempdesk-osint-mcp)): every OSINT script as a tool; `fetch` ([tempdesk-fetch-mcp](../guest/rootfs/files/usr/local/bin/tempdesk-fetch-mcp)): a page as markdown; `time` and `markitdown`. All in `mcpServers` of the app's [config.json](../guest/rootfs/files/home/desk/.config/Interpreter/config.json): the app starts its runtime with `mcp_servers={}` and runs MCP servers itself |
 | Agent instructions | the app's custom instructions (in [config.json](../guest/rootfs/files/home/desk/.config/Interpreter/config.json)) describe the desk, its users and how to work (unattended until the task is done or every route has failed, one folder per task on the desktop, passive research, nothing that identifies the person or the desk in requests, cite sources, plain language); the longer [desk guide](../guest/rootfs/files/usr/share/tempdesk/agent/desk-guide.md) lists what is installed, the network, and the reference material |
 | LLM endpoint | `tempdesk-llm-proxy` on 127.0.0.1:8781. For every request it reads the URL, model and key that arrived through MMDS, so the key is never in the snapshot and the app needs no restart |
 
@@ -592,8 +597,8 @@ The root VM has 16 GiB of RAM:
 - **Talos, Kubernetes and the platform** use about 3.5 GiB, which leaves about 12.4 GiB available with no
   desk running.
 - **2 desks of 5 GiB.** A desk's RAM is a cap that only grows as the guest writes: an idle desk shares
-  most pages with the snapshot. Next to Brave and the agent app, a working desk runs the agent's MCP
-  servers (about 0.5 GiB, started in the snapshot) and, while the agent browses, a second Brave for the
+  most pages with the snapshot. Next to Firefox and the agent app, a working desk runs the agent's MCP
+  servers (about 0.5 GiB, started in the snapshot) and, while the agent browses, a Brave for the
   agent with its Playwright (Patchright) sidecar (about 0.7–0.9 GiB): about 3.5–4 GiB in use.
 - **Worst case:** two desks with every page written take 10 GiB, and the node still has about 2.4 GiB
   free. Admission keeps the 768 MiB reserve on top of that.
@@ -639,7 +644,7 @@ Growing the disk grows the second volume ([operations.md](operations.md#grow-the
 |---|---|
 | `config.env` ([example](../config.env.example)) | domain, Cloudflare token, WireGuard endpoint, LLM upstream, first admin, time zone, test accounts |
 | `tempdesk.env` on the host ([example](../hosting/tempdesk.env.example)) | interfaces and addresses, the VM's disk, CPUs and RAM |
-| [desks/deploy/desks.yaml](../desks/deploy/desks.yaml) | `SLOTS` (2), `DESK_MEMORY_MIB` (5120), `DESK_VCPUS` (2), `DESKS_PER_USER` (2), `IDLE_MINUTES` (15, the default; admins change it in the app), `SWAP_MIB` (7168), `DISK_RESERVE_MIB` (2048) |
+| [desks/deploy/desks.yaml](../desks/deploy/desks.yaml) | `SLOTS` (2), `DESK_MEMORY_MIB` (5120), `DESK_VCPUS` (5), `DESKS_PER_USER` (2), `IDLE_MINUTES` (15, the default; admins change it in the app), `SWAP_MIB` (7168), `DISK_RESERVE_MIB` (2048) |
 | [platform/values/tempdesk-llm.yaml.gotmpl](../platform/values/tempdesk-llm.yaml.gotmpl) | LLM token limits |
 | [platform/values/wg-portal.yaml.gotmpl](../platform/values/wg-portal.yaml.gotmpl) | WireGuard devices per person (`limit_additional_user_peers`: 2, so 3 in total) |
 

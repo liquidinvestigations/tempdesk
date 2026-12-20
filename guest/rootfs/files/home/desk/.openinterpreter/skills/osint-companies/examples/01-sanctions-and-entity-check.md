@@ -63,7 +63,7 @@ python3 -I $O ted "Intellexa" --limit 3
 - The ICIJ "Dilian" hit is a place name in China, unrelated to the person. Name-only matches are leads to
   discard or confirm, never findings.
 
-Next steps: confirm each entity in its register (Greek GEMI publicity site and the Irish CRO in Brave:
+Next steps: confirm each entity in its register (Greek GEMI publicity site and the Irish CRO in Firefox:
 both are browser-only), list officers, and look for the parent companies the registers name.
 
 ## notes.md

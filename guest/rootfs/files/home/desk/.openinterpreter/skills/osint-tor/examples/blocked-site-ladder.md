@@ -47,7 +47,7 @@ python3 -I $T fetch https://www.nytimes.com/ --out $OSINT_CASE/sources/nyt-home.
 ```
 rung: null
 tried: [direct: captcha] [onion: error (TLS reset)] [wayback-latest: rate-limited]
-next: "Open it in Brave (the person can solve a CAPTCHA there), try osint-archives (archive.today), the
+next: "Open it in Firefox (the person can solve a CAPTCHA there), try osint-archives (archive.today), the
        site's API or another source, wait ~10 minutes for a new Tor circuit, or use a normal desk ..."
 ```
 

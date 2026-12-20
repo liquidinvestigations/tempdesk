@@ -17,6 +17,7 @@ headers Envoy sets after OIDC. How it works: [docs/architecture.md](../docs/arch
 | [web.go](web.go), [web/](web/) | the pages ([web_test.go](web_test.go)), the session proxy, static files (fonts under the SIL OFL, Phosphor icons) |
 | [config.go](config.go) | settings from the environment |
 | [Containerfile](Containerfile), [build.sh](build.sh) | the image: the binary, Firecracker and jailer, the KasmVNC web client, tor |
+| [kasm-client/](kasm-client/) | the KasmVNC web client desks serves: 1.5.2's, with our patches |
 | [guest-push.sh](guest-push.sh) | builds [guest/](../guest/) and pushes it as an OCI artifact |
 | [deploy/](deploy/) | the Deployment, the device plugin for `/dev/kvm` and `/dev/net/tun`, and `apply.sh` |
 | [torrc](torrc) | the Tor gateway of private desks |

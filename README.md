@@ -8,7 +8,7 @@ Talos Linux machine.
 People sign in with a password and an authenticator app, then start a desk from a board in the browser. A
 desk is a full Linux desktop:
 
-- Brave and Firefox, both with uBlock Origin;
+- Firefox and Brave, both with uBlock Origin (Firefox for the person, Brave for the agent's browser tools);
 - LibreOffice;
 - an AI agent that can use the computer.
 

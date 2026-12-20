@@ -47,15 +47,15 @@ Write each clue into notes.md with its frame/timestamp before searching.
 
 | Clue | What it narrows | Where to check |
 |---|---|---|
-| Script and language on signs | country or region | translate in Brave; script differs (Cyrillic variants, Arabic vs Persian) |
+| Script and language on signs | country or region | translate the text yourself; script differs (Cyrillic variants, Arabic vs Persian) |
 | Phone numbers, web addresses, shop names | country, city, exact shop | `search.py`, the shop's site, Overpass name regex |
-| Licence plates (colour, layout, EU band) | country, sometimes region | plate reference sites in Brave |
+| Licence plates (colour, layout, EU band) | country, sometimes region | plate reference sites in Firefox |
 | Road markings (centre line colour, dashes), kerb colours | country | compare with street-level imagery |
 | Driving side | country group | |
 | Traffic signs, bollards, street lights, utility poles | country | |
 | Architecture, roofs, balconies, building materials | region | |
 | Vegetation, soil colour, terrain, snow | climate zone, season | satellite view of candidates |
-| Mountains or skyline | exact position | PeakVisor, Google Earth 3D in Brave |
+| Mountains or skyline | exact position | PeakVisor, Google Earth 3D in Firefox |
 | Sun position and shadows | direction, time, date | `geo.py sun`, `shadow-time` |
 | Weather (wet roads, clouds) | date | historical weather records for the candidate date |
 | Landmarks (towers, churches, bridges) | exact position | Overpass, Wikipedia/Wikidata coordinates |

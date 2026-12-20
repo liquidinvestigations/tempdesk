@@ -38,7 +38,8 @@ RUN apt-get install -y /dl/oiw/Interpreter-linux-amd64-0.2.281.deb at-spi2-core 
 # The app passes a macOS-only argument to the Linux driver; the wrapper drops it (see the file).
 COPY cua-driver/cua-driver-wrapper /opt/Interpreter/resources/cua-driver/cua-driver
 
-# Brave, the default browser (Firefox ESR stays). No self-update on Linux; the apt source and the daily cron
+# Brave, the agent's browser (read_page and browser_* tools; also in the start menu); Firefox ESR is the person's
+# default browser, opened at session start. No self-update on Linux; the apt source and the daily cron
 # job its package adds are removed, so nothing updates it either. uBlock Origin (full, Manifest V2) is installed
 # from the pinned upstream CRX through Chromium's external-extension file, offline (private desks have only Tor),
 # and pinned to the toolbar by policy; Firefox gets the signed XPI through its enterprise policy.
@@ -50,7 +51,7 @@ RUN apt-get install -y /dl/brave/brave-keyring_1.1-1.deb /dl/brave/brave-browser
  && printf '{"external_crx": "/usr/share/tempdesk/ubo/uBlock0.chromium.crx", "external_version": "1.77.4"}\n' \
       > /opt/brave.com/brave/extensions/fkgkibajhfbepljeaefdnfnegdcjomkh.json \
  && sed -i 's#^Exec=/usr/bin/brave-browser-stable#Exec=/usr/local/bin/tempdesk-brave#' /usr/share/applications/brave-browser.desktop \
- && update-alternatives --set x-www-browser /usr/bin/brave-browser-stable
+ && update-alternatives --set x-www-browser /usr/bin/firefox-esr
 
 # XP-like look
 COPY xp-look /tmp/xp-look
@@ -118,6 +119,7 @@ RUN v=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' /opt/Interpreter/resources/b
  && cp -al /opt/Interpreter/resources/browser-extension-relay /home/desk/.config/Interpreter/browser-extension-relay/$v \
  && find /home/desk -path '*/browser-extension-relay/*' -type f -prune -o -exec chown -h desk:desk {} + \
  && chmod 755 /usr/sbin/overlay-init /usr/local/bin/tempdesk-brave \
+ && install -m 0644 /home/desk/.openinterpreter/config.toml /usr/share/tempdesk/agent/openinterpreter-config.toml \
  && mkdir -p /etc/tempdesk && : > /etc/tempdesk/kasmpasswd && chmod 644 /etc/tempdesk/kasmpasswd \
  && mkdir -p /overlay /rom \
  && systemctl enable tempdesk-desktop.service tempdesk-identity.service tempdesk-llm-proxy.service tempdesk-logcap.timer serial-getty@ttyS0.service \

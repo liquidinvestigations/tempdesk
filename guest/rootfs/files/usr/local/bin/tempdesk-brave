@@ -1,6 +1,8 @@
 #!/bin/sh
-# The desk's default browser: Brave, tuned for a small desk like Firefox ESR (/etc/firefox-esr/tempdesk.js).
-# - at most 2 renderer processes, no GPU process work (software only), no first-run or default-browser prompts;
+# Brave from the start menu (the person's default browser is Firefox ESR; the agent's browser tools start their
+# own Brave, guest/agent-tools browser.py, with these flags too). Tuned for a small desk like Firefox ESR (/etc/firefox-esr/tempdesk.js).
+# - at most 2 renderer processes, WebGL and drawing in software (SwiftShader; --disable-gpu would leave no WebGL,
+#   which bot checks see: guest/agent-tools browser.py), no first-run or default-browser prompts;
 # - uBlock Origin comes from the image (/opt/brave.com/brave/extensions/<id>.json -> the pinned upstream CRX),
 #   the rest is policy (/etc/brave/policies/managed/tempdesk.json): no component, extension or browser updates,
 #   no Rewards, Wallet, VPN, Leo, News, Tor windows, sync or telemetry;
@@ -13,5 +15,5 @@
 export ACCESSIBILITY_ENABLED=1
 exec /usr/bin/brave-browser-stable \
   --force-renderer-accessibility --disable-component-update --no-first-run --no-default-browser-check --disable-background-networking \
-  --renderer-process-limit=2 --disable-gpu --disable-gpu-compositing --disable-features=BackForwardCache,MediaRouter,OptimizationHints \
+  --renderer-process-limit=2 --use-angle=swiftshader --enable-unsafe-swiftshader --disable-gpu-compositing --disable-features=BackForwardCache,MediaRouter,OptimizationHints \
   --password-store=basic "$@"

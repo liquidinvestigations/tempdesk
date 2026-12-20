@@ -40,7 +40,7 @@ python3 -I $S "Cytrox Predator" --site citizenlab.ca --limit 5
 ```
 count: 0
 tried: ddg captcha, ddg-lite captcha, bing unrelated results
-next: "All engines blocked or empty. Wait ~10 minutes (new Tor circuit) and retry, rephrase, or search in Brave ..."
+next: "All engines blocked or empty. Wait ~10 minutes (new Tor circuit) and retry, rephrase, or search in Firefox ..."
 ```
 
 ## Interpretation
@@ -57,7 +57,7 @@ next: "All engines blocked or empty. Wait ~10 minutes (new Tor circuit) and retr
 - Wait 10 minutes and rerun: DuckDuckGo's CAPTCHA after a burst of searches usually clears.
 - For one site, use the site's own search or sitemap: `page.py links https://citizenlab.ca/` or the
   site's search page through `page.py fetch`.
-- Or search in Brave with computer use; the person can solve a CAPTCHA there.
+- Or search in Firefox with computer use; the person can solve a CAPTCHA there.
 
 ## notes.md
 

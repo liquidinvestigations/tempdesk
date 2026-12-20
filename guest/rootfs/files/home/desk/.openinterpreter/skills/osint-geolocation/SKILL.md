@@ -39,7 +39,7 @@ Nominatim allows 1 request per second: the script waits; do not run it in parall
    and a river). Overpass QL examples:
    - `nwr["amenity"="fuel"]["brand"="Shell"](around:3000,LAT,LON); out center;`
    - `way["bridge"="yes"]["railway"](BBOX_S,BBOX_W,BBOX_N,BBOX_E); out center;`
-   Build harder queries manually at https://overpass-turbo.eu in Brave.
+   Build harder queries manually at https://overpass-turbo.eu in Firefox.
 4. **Match** on satellite and street-level imagery (`links`): line up at least 3 independent features
    (building shapes, roof colours, poles, road layout, skyline). Mountain skylines: PeakVisor.
 5. **Record** the final coordinates, the viewpoint and view direction (`distance` gives the bearing

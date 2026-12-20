@@ -59,7 +59,7 @@ Redirect outputs to `$OSINT_CASE/sources/<name>.json`. `raw` saves into `$OSINT_
 - Limits: the same URL at most a few times per day ("already captured 5 times today"), and per-IP rate
   limits (HTTP 429). Wait and retry later; do not hammer it.
 - Pages behind logins, many social networks and JavaScript-heavy apps archive badly. Check the capture
-  with `raw` or in Brave. If empty, screenshot the live page and `evidence.py file` it instead.
+  with `raw` or in Firefox. If empty, screenshot the live page and `evidence.py file` it instead.
 
 ## Pitfalls
 
@@ -79,4 +79,5 @@ the original URL, and the date you retrieved it. For files you saved with `raw`,
 ## Examples
 
 - `/home/desk/.openinterpreter/skills/osint-archives/examples/company-site-over-time.md`: a company's own site across 20 years, its 2022 self-description, and when it went dark.
+- `/home/desk/.openinterpreter/skills/osint-archives/examples/blocked-page-via-archive-mcp.md`: a page blocked by a bot check, read from its newest capture with the `osint_wayback` MCP tool (`closest --at`, then `raw`), and the argument forms that fail.
 - `/home/desk/.openinterpreter/skills/osint-archives/references/cdx-cheatsheet.md`: CDX parameters, capture URL forms, row fields, limits.

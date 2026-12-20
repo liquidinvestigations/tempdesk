@@ -79,3 +79,12 @@ pref("network.http.speculative-parallel-limit", 0);
 // Remote Settings: no timer polls. The sync at start is stopped by /etc/tempdesk/hosts.block (its hosts); Firefox
 // keeps the collections synced into its profile at image build and its bundled dumps.
 pref("services.settings.poll_interval", 315360000);
+// WebRTC: no local or VPN addresses in ICE candidates, only the default route's (the agent browser's profile has the same
+// policy). A private desk has no UDP at all (Tor), so this matters on normal desks.
+pref("media.peerconnection.ice.default_address_only", true);
+pref("media.peerconnection.ice.no_host", true);
+pref("media.peerconnection.ice.proxy_only_if_behind_proxy", true);
+// .onion addresses: a private desk's Tor resolves them (transparent proxy, like Brave's), so Firefox must not refuse them.
+pref("network.dns.blockDotOnion", false);
+// Local Network Access: Firefox 153 - fix Cloudflare challenge over Tor.
+pref("network.lna.skip-domains", "*.cloudflare.com");

@@ -52,12 +52,12 @@ $S x-post https://x.com/user/status/123       # one X post: text, author, date
 | `publish.twitter.com/oembed` | one X post's text, author, date | no | no | unknown |
 
 reddit.com itself answers 403 to scripts without OAuth: use `reddit-user`/`reddit-search` (archive, can lag
-days) and view live threads in Brave. PullPush (`api.pullpush.io`) is a second Reddit archive if Arctic
+days) and view live threads in Firefox. PullPush (`api.pullpush.io`) is a second Reddit archive if Arctic
 Shift is down.
 
 ## Closed platforms: what works
 
-Tested 2026-12-19 from a server IP, logged out. "Browser" = open in Brave with computer use, logged out.
+Tested 2026-12-19 from a server IP, logged out. "Browser" = open in Firefox with computer use, logged out.
 
 - **X/Twitter**: `x-post URL` works for single posts (also deleted-post check: a 404 means deleted,
   protected or suspended). Profiles and timelines need login; Nitter instances are mostly dead. Use
@@ -80,7 +80,7 @@ Tested 2026-12-19 from a server IP, logged out. "Browser" = open in Brave with c
   browser.
 - **Telegram**: channels via `telegram`. Groups and users have no public preview; do not join groups.
 - **All of them**: search engines in the browser (`site:` queries; try DuckDuckGo, Bing, Yandex and Mojeek:
-  their indexes differ). Scripted DuckDuckGo HTML search answered 403 in testing, so do searches in Brave.
+  their indexes differ). Scripted DuckDuckGo HTML search answered 403 in testing, so do searches in Firefox.
 
 Researcher access (for academics and some NGOs; needs an application, takes weeks): Meta Content Library
 (Facebook + Instagram public content, applications via ICPSR/University of Michigan, for qualifying

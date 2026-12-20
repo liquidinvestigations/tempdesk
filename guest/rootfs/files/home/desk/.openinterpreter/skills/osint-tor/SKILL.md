@@ -43,7 +43,7 @@ Wikipedia, with pacing and a relevance check). Updating preinstalled tools over 
 2. **Use the site's API or data instead of its pages.** Most skills already do (ICIJ, Semantic Scholar,
    companies registries, Reddit archives). APIs are rarely behind CAPTCHAs.
 3. **Official onion mirror.** `tor.py onion` / the site's `Onion-Location` header. `curl` refuses `.onion`
-   names by design: use `tor.py fetch`, `page.py` or Brave.
+   names by design: use `tor.py fetch`, `page.py`, `read_page` or Firefox.
 4. **An archived copy.** `tor.py fetch URL` falls back to the newest Wayback capture; cite it *as an archived
    copy with its date*. For a fresh copy, `--save-public` asks the Internet Archive to fetch the page from its
    own address. That capture is public and permanent: ask the person first when the research is sensitive.
@@ -54,9 +54,11 @@ Wikipedia, with pacing and a relevance check). Updating preinstalled tools over 
    themselves; a Cloudflare "Verify you are human" checkbox is clicked with the desk's real pointer, at
    most twice. Most Tor exits pass after that click; some exits never do. If it answers BLOCKED, go on
    with rungs 1-4 for that page, and try `read_page` again about 10 minutes later (another exit).
-7. **Firefox ESR by computer use.** Open the page in Firefox ESR (launch_app "Firefox ESR", ctrl+l, type
-   the address, Enter), wait 10 s, `get_app_state`, and click the "Verify you are human" checkbox if it
-   is there. Firefox passes some checks that Brave does not. Save the text with ctrl+s or copy it out.
+7. **Firefox ESR by computer use.** Firefox is the person's browser and already open: ctrl+l, type the
+   address, Return, wait 8-10 s, `get_app_state` piped through `desk-browsers/scripts/cu_state.py`, which
+   names the "Verify you are human" checkbox and its element_index; click it once by that index, wait,
+   read again. On 2026-12-20 that one click passed congress.gov's check on the first try. Firefox passes
+   some checks that Brave does not. Full flow: desk-browsers `examples/01-firefox-open-page-bot-check.md`.
 8. **Report it.** Work on unattended: do not stop to ask the person to solve a check. Only when every rung
    above has failed, say in the final report which pages stayed blocked and that a normal (non-Tor)
    desk can reach them, accepting that the site then sees the server's address.

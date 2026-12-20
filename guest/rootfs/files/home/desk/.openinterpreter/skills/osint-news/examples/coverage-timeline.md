@@ -12,7 +12,7 @@ latest coverage of Intellexa?" (a public company group and a public government a
 1. Google News with a date window around the event (`after:` / `before:`) to find the first reports.
 2. Google News for the last 30 days, in English and in the Greek edition.
 3. GDELT volume timeline for the trend (it may be rate-limited; Google News is enough without it).
-4. Open the key articles in Brave and archive them (osint-archives) before citing.
+4. Open the key articles in Firefox and archive them (osint-archives) before citing.
 
 ## Commands
 
@@ -86,7 +86,7 @@ Greek outlets reported Tal Dilian's court testimony about the sale of Predator o
 service purchased his company's spyware", Reuters, 11 December 2026, <publisher URL>, archived <Wayback URL>).
 ```
 
-Replace the news.google.com redirect with the publisher URL after opening it in Brave.
+Replace the news.google.com redirect with the publisher URL after opening it in Firefox.
 
 ## Pitfalls met
 

@@ -29,7 +29,7 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox
 TIMEOUT = 60
 
 # Official onion services (from the sites' own Onion-Location headers or announcements). "scripts": loaded from
-# Python on a private desk on 2026-12-19 (twice); False: TLS failed from scripts both times - try them in Brave.
+# Python on a private desk on 2026-12-19 (twice); False: TLS failed from scripts both times - try them in Firefox.
 ONIONS = {
     "bbc": ("https://www.bbc.com", "https://www.bbcnewsd73hkzno2ini43t4gblxvycyac5aw4gnv7t2rccijh7745uqd.onion", True),
     "duckduckgo": ("https://duckduckgo.com", "https://duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion", True),
@@ -162,8 +162,8 @@ def cmd_probe(a):
 def cmd_onion(a):
     rows = [{"name": n, "clearnet": c, "onion": o, "works_from_scripts": ok} for n, (c, o, ok) in ONIONS.items()
             if not a.name or a.name in n]
-    out({"onions": rows, "note": "curl refuses .onion names: use this script, page.py or Brave. Also check a site's "
-                                 "Onion-Location header (tor.py probe URL). works_from_scripts=false: open it in Brave."})
+    out({"onions": rows, "note": "curl refuses .onion names: use this script, page.py, read_page or Firefox. Also check a site's "
+                                 "Onion-Location header (tor.py probe URL). works_from_scripts=false: read_page it or open it in Firefox."})
     return 0 if rows else 1
 
 
@@ -226,7 +226,7 @@ def cmd_fetch(a):
                 return done("save-page-now", wurl, status, headers, body,
                             {"capture_timestamp": m.group(1), "note": "fresh public capture made by the Internet Archive"})
     out({"rung": None, "url": a.url, "tried": tried, "source_url": a.url,
-         "next": "Open it in Brave (the person can solve a CAPTCHA there), try osint-archives (archive.today), "
+         "next": "Open it in Firefox (the person can solve a CAPTCHA there), try osint-archives (archive.today), "
                  "the site's API or another source, wait ~10 minutes for a new Tor circuit, or use a normal desk "
                  "if the person accepts that the site sees the server's address."
                  + ("" if a.save_public else " Or rerun with --save-public (public Save Page Now capture).")})

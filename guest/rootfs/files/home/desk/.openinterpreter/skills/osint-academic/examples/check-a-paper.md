@@ -81,4 +81,4 @@ https://doi.org/10.1016/s0140-6736(10)60175-4; Crossref/Retraction Watch data re
 
 - `retracted: false` means no notice is recorded in Crossref/Retraction Watch. Check the publisher's page
   for expressions of concern, which are not always recorded.
-- Crossref and OpenAlex can disagree on the type. Read the article's first page in Brave when it matters.
+- Crossref and OpenAlex can disagree on the type. Read the article's first page in Firefox when it matters.

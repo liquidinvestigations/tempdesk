@@ -31,11 +31,11 @@ volume/tone timelines. Run several narrow queries rather than one broad one.
 | Google News RSS (`gnews`) | ~100 newest articles per query, per country edition and language, with publisher | no | no | yes (tested 2026-12-19) |
 | GDELT DOC 2.0 (`gdelt`) | articles from worldwide online news in ~65 languages, last ~3 months; volume and tone timelines | no | no | **no**: 429 for minutes, then timeouts (tested); use `gnews` |
 | Any RSS/Atom feed (`rss`) | a site's latest items; YouTube channel feeds (`youtube.com/feeds/videos.xml?channel_id=UC...`) | no | yes: the site sees the fetch | usually |
-| Google Fact Check Explorer (in Brave: `toolbox.google.com/factcheck/explorer`) | published fact-checks (ClaimReview) by fact-checkers worldwide | no (web page) | no | may show captcha |
+| Google Fact Check Explorer (in Firefox: `toolbox.google.com/factcheck/explorer`) | published fact-checks (ClaimReview) by fact-checkers worldwide | no (web page) | no | may show captcha |
 | Google Fact Check Tools API | same, as JSON | yes (Google API key) | no | - |
 
 `news.py` has no fact-check command: the API needs a key, and the keyless ClaimReview dump is 200 MB. Use
-the Explorer page in Brave with computer use.
+the Explorer page in Firefox with computer use.
 
 ## GDELT queries
 
@@ -63,7 +63,7 @@ the Explorer page in Brave with computer use.
   outlet yourself.
 - GDELT titles are cut and spaced oddly ("Belgium : IFJ ..."); `seen` is when GDELT saw the page, not the
   publication time.
-- Google News links are `news.google.com/rss/articles/...` redirects. Open them in Brave to reach the
+- Google News links are `news.google.com/rss/articles/...` redirects. Open them in Firefox to reach the
   article, or search the title on the publisher's site. Titles end with " - Publisher".
 - **Syndication:** the same agency story (AP, Reuters, AFP, ANA-MPA) appears on many sites. Count it once,
   and cite the original agency or the outlet that broke it. Look for "with Reuters" and identical text.

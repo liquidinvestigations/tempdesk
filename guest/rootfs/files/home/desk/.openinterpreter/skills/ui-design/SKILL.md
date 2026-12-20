@@ -26,7 +26,7 @@ system setting; rendered in `references/starter.png`).
 5. **Design every state**: empty (before the first search), loading (what is happening, how long),
    no results (what to try), partial (some items failed: say which and why, inline), error (what went
    wrong in plain words, and what to do).
-6. **Check it in Brave** at the desk's window size: open it, `get_app_state`, take a screenshot, and go
+6. **Check it in Firefox** at the desk's window size: open it, `get_app_state`, take a screenshot, and go
    through the checklist below. Fix, then look again. Use keyboard Tab once through the page.
 
 ## What makes a page look generated (avoid)
@@ -54,7 +54,7 @@ system setting; rendered in `references/starter.png`).
 - Every state from step 5 exists and was seen once.
 - Numbers line up (tabular figures), dates are absolute ("19 Dec 2026, 11:32") or relative with the
   absolute date on hover, times say the time zone when it matters.
-- No console errors in Brave (`netcapture.py` or DevTools); the page works without the network for its
+- No console errors (`netcapture.py`, or Firefox's DevTools); the page works without the network for its
   own assets (no CDN fonts or frameworks: the desk may be on Tor and the person may be offline later).
 
 ## Practical rules for this desk

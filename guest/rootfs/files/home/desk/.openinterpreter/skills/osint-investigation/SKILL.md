@@ -90,13 +90,13 @@ Watch for re-uploaded old photos/videos (osint-media-forensics) and impostor acc
   sites, social networks). Use the APIs in the skills instead of search engines; retry slowly; do not try to
   defeat CAPTCHAs. **Normal desk:** traffic leaves from the server's IP, shared by all desks; some sites
   (YouTube player API) already block it.
-- Your shell's `HOME` is `/home/desk/.openinterpreter/home`; the real user home (Desktop, Brave profile,
+- Your shell's `HOME` is `/home/desk/.openinterpreter/home`; the real user home (Desktop, Firefox profile,
   Downloads) is `/home/desk`. Always use absolute paths under `/home/desk/Desktop`.
 - No root, no apt. `python3` has only the standard library (all osint scripts need nothing else).
   Preinstalled: exiftool, c2patool, yt-dlp, subfinder, maigret, sherlock, trafilatura, uv (osint-tools
   skill: what they do, and how to update one that stopped working). For other Python packages make a venv
   in the case folder: `python3 -m venv /home/desk/Desktop/<case>/.venv`.
-- Installed: Brave and Firefox ESR (uBlock Origin), LibreOffice, pandoc, ffmpeg/ffprobe, curl, git.
+- Installed: Firefox ESR (the person's browser) and Brave (your agent browser), both with uBlock Origin, LibreOffice, pandoc, ffmpeg/ffprobe, curl, git.
 - The runtime rejects `rm -rf`-style commands; move things or leave them.
 - Start servers or browsers that must keep running with `setsid nohup CMD > /tmp/x.log 2>&1 < /dev/null &`.
 - `pkill -f pattern` also kills your own shell; use `pkill -f '[p]attern'`.
