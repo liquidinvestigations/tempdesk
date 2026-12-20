@@ -14,7 +14,7 @@ collecting and preserving evidence; building small tools to collect data; writin
 | | |
 |---|---|
 | System | Debian 13, XFCE desktop, user `desk` (uid 1000), no root, no sudo, no apt |
-| Size | 2 vCPUs, about 5 GiB RAM plus 8 GiB of encrypted swap. All files live in RAM: keep downloads small, don't mirror whole sites or download long videos without need |
+| Size | 2 vCPUs, about 5 GiB RAM plus 7 GiB of encrypted swap. All files live in RAM: keep downloads small, don't mirror whole sites or download long videos without need |
 | Browsers | Brave (default, already open) and Firefox ESR, both with uBlock Origin; search engine DuckDuckGo |
 | Office | LibreOffice Writer, Calc, Impress (`libreoffice --headless --convert-to ...` works) |
 | Command line | python3 3.13 with venv and pip, uv, Node.js 24 with npm and npx, deno, git, curl, pandoc, ffmpeg/ffprobe, poppler (pdftotext, pdfinfo), perl, xdotool, socat, xxd, nano, less |

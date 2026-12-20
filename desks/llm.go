@@ -192,7 +192,14 @@ func promEscape(s string) string {
 // promScalar runs an instant query and sums the result vector (no series = 0).
 func promScalar(cfg *Config, q string) (float64, error) {
 	c := http.Client{Timeout: 5 * time.Second}
-	resp, err := c.Get(cfg.VMURL + "/api/v1/query?query=" + url.QueryEscape(q))
+	req, err := http.NewRequest("GET", cfg.VMURL+"/api/v1/query?query="+url.QueryEscape(q), nil)
+	if err != nil {
+		return 0, err
+	}
+	if cfg.VMUser != "" {
+		req.SetBasicAuth(cfg.VMUser, cfg.VMPassword)
+	}
+	resp, err := c.Do(req)
 	if err != nil {
 		return 0, err
 	}

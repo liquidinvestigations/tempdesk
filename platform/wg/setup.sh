@@ -9,6 +9,7 @@ set -a; . "$D/platform.env"; set +a
 IFACE=wg-tempdesk
 ADDR=10.77.0.1/24
 NET=10.77.0.0/24
+GW=10.77.0.1/32   # the devices' AllowedIPs: they route (and accept) only Envoy's address, not each other
 ENDPOINT=$WG_ENDPOINT
 PEER=${1:-install-admin}
 OUT=${2:-$D/wg-admin.conf}
@@ -24,14 +25,28 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do api "$B/interface/all" >/dev/null 2>&1 && brea
 
 if ! api "$B/interface/all" | jq -e --arg i "$IFACE" 'any(.[]; .Identifier == $i)' >/dev/null; then
 	api "$B/interface/prepare" |
-		jq --arg i "$IFACE" --arg a "$ADDR" --arg n "$NET" --arg e "$ENDPOINT" \
+		jq --arg i "$IFACE" --arg a "$ADDR" --arg n "$NET" --arg g "$GW" --arg e "$ENDPOINT" \
 		   '.Identifier=$i | .DisplayName="tempdesk" | .Mode="server" | .ListenPort=51820 | .Addresses=[$a]
-		    | .PeerDefNetwork=[$n] | .PeerDefAllowedIPs=[$n] | .PeerDefEndpoint=$e | .PeerDefPersistentKeepalive=25
+		    | .PeerDefNetwork=[$n] | .PeerDefAllowedIPs=[$g] | .PeerDefEndpoint=$e | .PeerDefPersistentKeepalive=25
 		    | .PeerDefDns=[] | .SaveConfig=false | .Disabled=false' |
 		api -X POST "$B/interface/new" -d @- | jq -r '"interface \(.Identifier) created, public key \(.PublicKey)"'
 else
 	echo "interface $IFACE exists"
 fi
+# Installations before 2026-12: devices routed the whole 10.77.0.0/24. Narrow the default and every device
+# to the gateway (their people download the config again; wg-guard blocks device-to-device traffic anyway).
+iface=$(api "$B/interface/by-id/$IFACE")
+if [ "$(jq -c .PeerDefAllowedIPs <<<"$iface")" != "[\"$GW\"]" ]; then
+	jq --arg g "$GW" '.PeerDefAllowedIPs=[$g]' <<<"$iface" | api -X PUT "$B/interface/by-id/$IFACE" -d @- >/dev/null
+	echo "interface $IFACE: new devices get AllowedIPs $GW"
+fi
+api "$B/peer/by-interface/$IFACE" | jq -c --arg g "$GW" '.[] | select(.AllowedIPs.Value != [$g])' |
+	while read -r p; do
+		id=$(jq -r .Identifier <<<"$p")
+		jq --arg g "$GW" '.AllowedIPs.Value=[$g]' <<<"$p" |
+			api -X PUT "$B/peer/by-id/$(jq -rn --arg s "$id" '$s|@uri')" -d @- >/dev/null
+		echo "device $(jq -r .DisplayName <<<"$p") ($(jq -r .UserIdentifier <<<"$p")): AllowedIPs $GW"
+	done
 
 pid=$(api "$B/peer/by-interface/$IFACE" | jq -r --arg p "$PEER" 'first(.[] | select(.DisplayName == $p) | .Identifier) // empty')
 if [ -z "$pid" ]; then

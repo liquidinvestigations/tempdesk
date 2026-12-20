@@ -44,6 +44,7 @@ func main() {
 	go snap.Ensure()
 	go m.idleLoop()
 	go adminServer(m)
+	go metricsServer(m)
 	srv := newServer(&cfg, m, snap)
 	if tz := os.Getenv("TZ"); tz != "" {
 		if loc, err := time.LoadLocation(tz); err == nil {

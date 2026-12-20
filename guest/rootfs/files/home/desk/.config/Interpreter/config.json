@@ -82,35 +82,40 @@
     "METASEARCH_ENGINE_TIMEOUT": "20",
     "METASEARCH_SOURCE_TIMEOUT": "25",
     "METASEARCH_OVERALL_TIMEOUT": "45"
-   }
+   },
+   "defaultToolsApprovalMode": "auto"
   },
   "tempdesk-osint": {
    "id": "tempdesk-osint",
    "name": "OSINT skill scripts",
    "transport": "stdio",
    "command": "/usr/local/bin/tempdesk-osint-mcp",
-   "enabled": true
+   "enabled": true,
+   "defaultToolsApprovalMode": "auto"
   },
   "fetch": {
    "id": "fetch",
    "name": "Fetch a page as markdown",
    "transport": "stdio",
    "command": "/usr/local/bin/tempdesk-fetch-mcp",
-   "enabled": true
+   "enabled": true,
+   "defaultToolsApprovalMode": "auto"
   },
   "markitdown": {
    "id": "markitdown",
    "name": "Files to markdown",
    "transport": "stdio",
    "command": "/usr/local/bin/markitdown-mcp",
-   "enabled": true
+   "enabled": true,
+   "defaultToolsApprovalMode": "auto"
   },
   "time": {
    "id": "time",
    "name": "Time and time zones",
    "transport": "stdio",
    "command": "/usr/local/bin/mcp-server-time",
-   "enabled": true
+   "enabled": true,
+   "defaultToolsApprovalMode": "auto"
   }
  }
 }

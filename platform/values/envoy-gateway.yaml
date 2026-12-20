@@ -14,6 +14,10 @@ config:
           type: GatewayNamespace
         rateLimitDeployment:
           container:
+            # Redis' password (Secret envoy-gateway-system/ratelimit-redis-auth, platform/install.sh)
+            env:
+              - name: REDIS_AUTH
+                valueFrom: {secretKeyRef: {name: ratelimit-redis-auth, key: password}}
             resources:
               requests: {cpu: 10m, memory: 16Mi}
               limits: {memory: 64Mi}

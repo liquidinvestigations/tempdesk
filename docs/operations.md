@@ -122,6 +122,11 @@ the desks' swap files. The reboot interrupts the platform and the desks for abou
 tmp/pw-venv/bin/python platform/test/acceptance.py [login invite desks vpn usage]
 ```
 
+`platform/test/vpn-isolation.sh` makes two temporary WireGuard devices of test-user (rootless podman, kernel
+WireGuard) and checks that a device reaches only Envoy on 10.77.0.1:443: not the other device, pods,
+ClusterIPs, the node's other ports, the host, the internet or the admins' network, and that a pod can't
+connect to a device.
+
 Run `cd desks && go test ./...` for the desks rules. The tests also run in `desks/build.sh`.
 
 To test the 429 without touching the real limits, enable a rule that gives the client `ratelimit-test`

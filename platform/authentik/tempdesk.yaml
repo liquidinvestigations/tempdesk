@@ -63,7 +63,7 @@ entries:
     id: login
     identifiers: {name: tempdesk-login}
     attrs:
-      session_duration: hours=12
+      session_duration: days=7          # sign in again after 7 days
 
   - model: authentik_stages_prompt.prompt
     id: field-name
@@ -223,7 +223,7 @@ entries:
       sub_mode: user_username
       include_claims_in_id_token: true
       access_token_validity: hours=1
-      refresh_token_validity: hours=12
+      refresh_token_validity: days=7    # desks (Envoy), vpn, usage: as long as the session
       redirect_uris:
         - {matching_mode: strict, url: !Format ["https://desks.%s/oauth2/callback", !Context domain]}
         - {matching_mode: regex, url: !Format ["^https://desks\\.%s/.*$", !Context domain], redirect_uri_type: logout}

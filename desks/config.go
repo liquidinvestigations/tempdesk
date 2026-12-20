@@ -10,6 +10,7 @@ import (
 // DOMAIN, LLM_MODEL and GUEST_TAG are required; the defaults of the rest follow docs/architecture.md.
 type Config struct {
 	Listen         string
+	MetricsListen  string // Prometheus /metrics, a port of its own that the Service does not expose
 	DataDir        string // hostPath on the node: guest artifacts, the warm snapshot, the jails, settings.json
 	Domain         string
 	AdminGroup     string
@@ -17,12 +18,12 @@ type Config struct {
 	PerUser        int
 	DeskMemMiB     int
 	DeskVCPUs      int
-	IdleDefault    int // minutes
-	ReserveMiB     int // node memory kept free on top of the desks' caps
+	IdleDefault    int    // minutes
+	ReserveMiB     int    // node memory kept free on top of the desks' caps
 	SwapMiB        int    // each desk's swap file (preallocated, encrypted in the guest); 0 = none
 	SwapDir        string // where the swap files live (hostPath on the node's local-path volume)
 	DiskReserveMiB int    // disk kept free on SwapDir's filesystem after a new desk's swap (the platform's PVCs share it)
-	Settle         int // seconds the cold-booted guest settles before the snapshot
+	Settle         int    // seconds the cold-booted guest settles before the snapshot
 
 	RegistryURL  string // where desks pulls the guest artifact from (in-cluster zot)
 	RegistryAuth string // a podman/docker auth.json with credentials for RegistryHost
@@ -35,6 +36,8 @@ type Config struct {
 	KeysNS       string
 	KeysSecret   string
 	VMURL        string // VictoriaMetrics (Prometheus API)
+	VMUser       string // its basic auth (Secret desks-vm-auth, platform/install.sh)
+	VMPassword   string
 	UsageQueries [3]string
 	Limits       [3]float64
 
@@ -70,6 +73,7 @@ func envFloat(k string, d float64) float64 {
 func loadConfig() Config {
 	c := Config{
 		Listen:          env("LISTEN", ":8080"),
+		MetricsListen:   env("METRICS_LISTEN", ":9090"),
 		DataDir:         env("DATA_DIR", "/var/lib/tempdesk"),
 		Domain:          env("DOMAIN", ""),
 		AdminGroup:      env("ADMIN_GROUP", "tempdesk-admins"),
@@ -79,7 +83,7 @@ func loadConfig() Config {
 		DeskVCPUs:       envInt("DESK_VCPUS", 2),
 		IdleDefault:     envInt("IDLE_MINUTES", 15),
 		ReserveMiB:      envInt("RESERVE_MIB", 768),
-		SwapMiB:         envInt("SWAP_MIB", 8192),
+		SwapMiB:         envInt("SWAP_MIB", 7168),
 		SwapDir:         env("SWAP_DIR", "/var/lib/tempdesk-swap"),
 		DiskReserveMiB:  envInt("DISK_RESERVE_MIB", 2048),
 		Settle:          envInt("SETTLE_SECONDS", 60),
@@ -93,6 +97,8 @@ func loadConfig() Config {
 		KeysNS:          env("LLM_KEYS_NAMESPACE", "llm"),
 		KeysSecret:      env("LLM_KEYS_SECRET", "llm-user-keys"),
 		VMURL:           strings.TrimRight(env("VM_URL", "http://vmsingle.monitoring.svc.cluster.local:8428"), "/"),
+		VMUser:          env("VM_USER", ""),
+		VMPassword:      env("VM_PASSWORD", ""),
 		Jailer:          env("JAILER", "/usr/local/bin/jailer"),
 		Firecracker:     env("FIRECRACKER", "/usr/local/bin/firecracker"),
 		KasmWWW:         env("KASM_WWW", "/usr/share/kasmvnc/www"),

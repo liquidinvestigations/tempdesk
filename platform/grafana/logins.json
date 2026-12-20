@@ -1,0 +1,234 @@
+{
+ "title": "Logins per person",
+ "uid": "logins",
+ "schemaVersion": 39,
+ "version": 1,
+ "editable": false,
+ "time": {
+  "from": "now-7d",
+  "to": "now"
+ },
+ "refresh": "1m",
+ "tags": [
+  "tempdesk",
+  "logins"
+ ],
+ "templating": {
+  "list": []
+ },
+ "panels": [
+  {
+   "type": "text",
+   "title": "",
+   "options": {
+    "mode": "markdown",
+    "content": "Sign-ins to tempdesk, from authentik's event log (its Postgres database, read-only role `grafana_events`). authentik keeps events 365 days (its event retention setting). A failed login names the stage that failed: `tempdesk-identification` (unknown user), the password, or the authenticator code (`tempdesk-totp-validate`)."
+   },
+   "id": 1,
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 3
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Logins per person",
+   "description": "",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "authentik-db"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "authentik-db"
+     },
+     "rawSql": "SELECT $__timeGroupAlias(created, '1h'), \"user\"->>'username' AS metric, count(*) AS value\nFROM authentik_events_event WHERE action = 'login' AND $__timeFilter(created)\nGROUP BY 1, 2 ORDER BY 1",
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 80,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      },
+      "drawStyle": "bars"
+     },
+     "min": 0,
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 2,
+   "gridPos": {
+    "x": 0,
+    "y": 3,
+    "w": 12,
+    "h": 8
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Failed logins per person",
+   "description": "",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "authentik-db"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "authentik-db"
+     },
+     "rawSql": "SELECT $__timeGroupAlias(created, '1h'),\n  coalesce(context->>'username', \"user\"->>'username') AS metric, count(*) AS value\nFROM authentik_events_event WHERE action = 'login_failed' AND $__timeFilter(created)\nGROUP BY 1, 2 ORDER BY 1",
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 80,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      },
+      "drawStyle": "bars"
+     },
+     "min": 0,
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 3,
+   "gridPos": {
+    "x": 12,
+    "y": 3,
+    "w": 12,
+    "h": 8
+   }
+  },
+  {
+   "type": "table",
+   "title": "Per person, over the selected time range",
+   "description": "",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "authentik-db"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "authentik-db"
+     },
+     "rawSql": "SELECT \"user\"->>'username' AS person,\n  max(created) FILTER (WHERE action = 'login') AS \"last login\",\n  count(*) FILTER (WHERE action = 'login') AS logins,\n  count(*) FILTER (WHERE action = 'login_failed') AS \"failed logins\",\n  count(*) FILTER (WHERE action = 'logout') AS logouts\nFROM authentik_events_event\nWHERE action IN ('login', 'login_failed', 'logout') AND $__timeFilter(created) AND \"user\"->>'username' IS NOT NULL\nGROUP BY 1 ORDER BY 2 DESC NULLS LAST",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "transformations": [],
+   "id": 4,
+   "gridPos": {
+    "x": 0,
+    "y": 11,
+    "w": 12,
+    "h": 10
+   }
+  },
+  {
+   "type": "table",
+   "title": "Last failed logins",
+   "description": "",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "authentik-db"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "authentik-db"
+     },
+     "rawSql": "SELECT created AS time, coalesce(context->>'username', \"user\"->>'username') AS \"username tried\",\n  context->'stage'->>'name' AS \"failed at\"\nFROM authentik_events_event WHERE action = 'login_failed' AND $__timeFilter(created)\nORDER BY created DESC LIMIT 50",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "transformations": [],
+   "id": 5,
+   "gridPos": {
+    "x": 12,
+    "y": 11,
+    "w": 12,
+    "h": 10
+   }
+  }
+ ]
+}

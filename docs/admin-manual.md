@@ -6,7 +6,7 @@ Admins are the members of the group `tempdesk-admins`. Besides everything in the
 - invite people and manage their accounts in **authentik** (`https://auth.<domain>/`, *Admin interface*);
 - create each person's first WireGuard device in **wg-portal** (`https://vpn.<domain>/`);
 - end anyone's desk and set the idle time in the **desks** app;
-- see the AI usage of everyone in **Grafana** (`https://usage.<domain>/`).
+- see the AI usage, desks, VPN devices and logins of everyone in **Grafana** (`https://usage.<domain>/`).
 
 Everything is reachable only over the tempdesk WireGuard.
 
@@ -104,6 +104,11 @@ install time: the number of slots, the desks per person, and the AI limits.
 **usage** on the homepage opens Grafana with the dashboard *LLM tokens per user per hour*: input, cached
 input and output tokens per person. The hourly limits are set at install time
 ([architecture.md](architecture.md#llm-gateway)).
+
+The other dashboards, in the same *tempdesk* folder: *Desks* (desks open per person, refused starts, and
+each desk's CPU, memory, swap and internet traffic), *VPN* (each person's devices, online or not, and their
+traffic), *Logins per person* (sign-ins and failed sign-ins), *Platform* (the machine, its services and
+their errors). Data is kept 90 days ([architecture.md](architecture.md#metrics)).
 
 ![AI usage](images/admin-usage.png)
 

@@ -1,0 +1,1112 @@
+{
+ "title": "Desks: people, slots and resources",
+ "uid": "desks",
+ "schemaVersion": 39,
+ "version": 1,
+ "editable": false,
+ "time": {
+  "from": "now-24h",
+  "to": "now"
+ },
+ "refresh": "1m",
+ "tags": [
+  "tempdesk",
+  "desks"
+ ],
+ "templating": {
+  "list": []
+ },
+ "panels": [
+  {
+   "type": "text",
+   "title": "",
+   "options": {
+    "mode": "markdown",
+    "content": "Desks open per person, admissions, and what each desk uses. Measured from the host by the desks service (`tempdesk_*`, scraped every 30 s): CPU and memory of each desk's Firecracker process, its network on its tap, and the guest's own memory and swap from Firecracker's balloon statistics (`disk_caches` includes the desk's RAM file system). A desk is labelled with its owner, slot and kind. **The guest memory, swap and OOM panels are empty for now**: the guest never hands Firecracker its first statistics buffer (docs/architecture.md, Metrics)."
+   },
+   "id": 1,
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 3
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Desks open",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "count(tempdesk_desk{state!=\"ending\"}) or vector(0)",
+     "legendFormat": "open",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "area",
+    "textMode": "value_and_name"
+   },
+   "id": 2,
+   "gridPos": {
+    "x": 0,
+    "y": 3,
+    "w": 6,
+    "h": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Slots",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "tempdesk_slots",
+     "legendFormat": "slots",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "area",
+    "textMode": "value_and_name"
+   },
+   "id": 3,
+   "gridPos": {
+    "x": 6,
+    "y": 3,
+    "w": 6,
+    "h": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "People with a desk",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "count(count by (owner) (tempdesk_desk{state!=\"ending\"})) or vector(0)",
+     "legendFormat": "people",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "area",
+    "textMode": "value_and_name"
+   },
+   "id": 4,
+   "gridPos": {
+    "x": 12,
+    "y": 3,
+    "w": 6,
+    "h": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Snapshot ready",
+   "description": "1 when desks can start",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "tempdesk_snapshot_ready",
+     "legendFormat": "ready",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "area",
+    "textMode": "value_and_name"
+   },
+   "id": 5,
+   "gridPos": {
+    "x": 18,
+    "y": 3,
+    "w": 6,
+    "h": 4
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Desks open per person",
+   "description": "Desks held at the same time (starting or running). The limit per person is tempdesk_desks_per_user_limit.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "count by (owner) (tempdesk_desk{state!=\"ending\"})",
+     "legendFormat": "{{owner}}",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 40,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      }
+     },
+     "min": 0,
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 6,
+   "gridPos": {
+    "x": 0,
+    "y": 7,
+    "w": 12,
+    "h": 8
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Viewer connections per desk",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "tempdesk_desk_clients",
+     "legendFormat": "{{owner}} slot {{slot}} ({{kind}})",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never"
+     },
+     "min": 0,
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 7,
+   "gridPos": {
+    "x": 12,
+    "y": 7,
+    "w": 12,
+    "h": 8
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Desks started per hour",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "sum by (kind) (increase(tempdesk_desks_started_total[1h]))",
+     "legendFormat": "{{kind}}",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 80,
+      "showPoints": "never",
+      "drawStyle": "bars"
+     },
+     "min": 0,
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 8,
+   "gridPos": {
+    "x": 0,
+    "y": 15,
+    "w": 12,
+    "h": 8
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Starts refused per hour",
+   "description": "all_in_use: no free slot; user_limit: the person already has the maximum; memory / disk: the node is short; not_ready: no snapshot yet",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "sum by (reason) (increase(tempdesk_desks_refused_total[1h])) > 0",
+     "legendFormat": "{{reason}}",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 80,
+      "showPoints": "never",
+      "drawStyle": "bars"
+     },
+     "min": 0,
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 9,
+   "gridPos": {
+    "x": 12,
+    "y": 15,
+    "w": 12,
+    "h": 8
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Desks ended per hour",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "sum by (reason) (increase(tempdesk_desks_ended_total[1h])) > 0",
+     "legendFormat": "{{reason}}",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 80,
+      "showPoints": "never",
+      "drawStyle": "bars"
+     },
+     "min": 0,
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 10,
+   "gridPos": {
+    "x": 0,
+    "y": 23,
+    "w": 12,
+    "h": 8
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Time to a ready desk (average)",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "increase(tempdesk_desk_ready_seconds_sum[1h]) / increase(tempdesk_desk_ready_seconds_count[1h])",
+     "legendFormat": "start",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 11,
+   "gridPos": {
+    "x": 12,
+    "y": 23,
+    "w": 12,
+    "h": 8
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "CPU per desk (cores)",
+   "description": "Total: the whole Firecracker process (vCPUs and device emulation). Guest vCPUs: time running guest code.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "rate(tempdesk_desk_cpu_seconds_total[$__rate_interval])",
+     "legendFormat": "{{owner}} slot {{slot}} ({{kind}}) total",
+     "range": true
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "rate(tempdesk_desk_guest_cpu_seconds_total[$__rate_interval])",
+     "legendFormat": "{{owner}} slot {{slot}} ({{kind}}) guest vCPUs",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 12,
+   "gridPos": {
+    "x": 0,
+    "y": 31,
+    "w": 12,
+    "h": 8
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Host memory per desk",
+   "description": "own: pages this desk wrote (its real cost). snapshot pages: pages of the shared warm snapshot it has touched.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "tempdesk_desk_memory_bytes{type=\"rss_anon\"}",
+     "legendFormat": "{{owner}} slot {{slot}} ({{kind}}) own",
+     "range": true
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "tempdesk_desk_memory_bytes{type=\"rss_file\"}",
+     "legendFormat": "{{owner}} slot {{slot}} ({{kind}}) snapshot pages",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 13,
+   "gridPos": {
+    "x": 12,
+    "y": 31,
+    "w": 12,
+    "h": 8
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Guest memory",
+   "description": "As the guest reports it (balloon statistics). The desk's files live in RAM and count in page cache.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "tempdesk_desk_guest_memory_bytes{type=\"available\"}",
+     "legendFormat": "{{owner}} slot {{slot}} ({{kind}}) available",
+     "range": true
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "tempdesk_desk_guest_memory_bytes{type=\"disk_caches\"}",
+     "legendFormat": "{{owner}} slot {{slot}} ({{kind}}) page cache + RAM files",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 14,
+   "gridPos": {
+    "x": 0,
+    "y": 39,
+    "w": 12,
+    "h": 8
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Guest swap traffic",
+   "description": "Pages the guest wrote to and read back from its encrypted swap (behind zswap). Sustained swap-in means the desk is short of memory.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "rate(tempdesk_desk_guest_swap_bytes_total{direction=\"out\"}[$__rate_interval])",
+     "legendFormat": "{{owner}} slot {{slot}} ({{kind}}) out",
+     "range": true
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "rate(tempdesk_desk_guest_swap_bytes_total{direction=\"in\"}[$__rate_interval])",
+     "legendFormat": "{{owner}} slot {{slot}} ({{kind}}) in",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "Bps",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 15,
+   "gridPos": {
+    "x": 12,
+    "y": 39,
+    "w": 12,
+    "h": 8
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Internet traffic per person",
+   "description": "Traffic of the person's desks on their network interface (private desks: through Tor; includes the LLM gateway).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "sum by (owner) (rate(tempdesk_desk_network_receive_bytes_total[$__rate_interval]))",
+     "legendFormat": "{{owner}} download",
+     "range": true
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "sum by (owner) (rate(tempdesk_desk_network_transmit_bytes_total[$__rate_interval]))",
+     "legendFormat": "{{owner}} upload",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "Bps",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 16,
+   "gridPos": {
+    "x": 0,
+    "y": 47,
+    "w": 12,
+    "h": 8
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Guest OOM kills and allocation stalls",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "increase(tempdesk_desk_guest_oom_kills_total[1h]) > 0",
+     "legendFormat": "{{owner}} slot {{slot}} ({{kind}}) OOM kills",
+     "range": true
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "increase(tempdesk_desk_guest_alloc_stalls_total[1h]) > 0",
+     "legendFormat": "{{owner}} slot {{slot}} ({{kind}}) stalls",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never"
+     },
+     "min": 0,
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 17,
+   "gridPos": {
+    "x": 12,
+    "y": 47,
+    "w": 12,
+    "h": 8
+   }
+  },
+  {
+   "type": "table",
+   "title": "Per person, over the selected time range",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "sum by (owner) (increase(tempdesk_desk_network_receive_bytes_total[$__range]))",
+     "legendFormat": "",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "sum by (owner) (increase(tempdesk_desk_network_transmit_bytes_total[$__range]))",
+     "legendFormat": "",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "sum by (owner) (increase(tempdesk_desk_cpu_seconds_total[$__range])) / 3600",
+     "legendFormat": "",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "downloaded"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "uploaded"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "renameByName": {
+       "Value #A": "downloaded",
+       "Value #B": "uploaded",
+       "Value #C": "CPU core-hours",
+       "owner": "person"
+      }
+     }
+    }
+   ],
+   "id": 18,
+   "gridPos": {
+    "x": 0,
+    "y": 55,
+    "w": 24,
+    "h": 7
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Node: memory available and free disk",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "tempdesk_node_memory_available_bytes",
+     "legendFormat": "memory available",
+     "range": true
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "tempdesk_volume_free_bytes",
+     "legendFormat": "{{volume}} volume free",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 19,
+   "gridPos": {
+    "x": 0,
+    "y": 62,
+    "w": 24,
+    "h": 8
+   }
+  }
+ ]
+}

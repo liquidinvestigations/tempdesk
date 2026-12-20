@@ -21,5 +21,5 @@ Settings come from `config.env`, through [config.sh](config.sh). How the parts f
 | [charts/](charts/) | our three small charts: `tempdesk-base` (certificate, gateway, routes, OIDC and identity headers), `tempdesk-auth` (authentik's database, Blueprint and brand), `tempdesk-llm` (the LLM gateway, keys, limits, Redis) |
 | [authentik/](authentik/) | the Blueprint (groups, flows, applications, brand) and the logo |
 | [wg/setup.sh](wg/setup.sh) | the WireGuard interface and the installer's own peer |
-| [grafana/](grafana/) | the dashboard "LLM tokens per user per hour" |
+| [grafana/](grafana/) | the dashboards: LLM tokens per user per hour, desks, VPN, logins, platform |
 | [test/acceptance.py](test/acceptance.py) | the acceptance test ([docs/operations.md](../docs/operations.md#tests)) |

@@ -31,6 +31,8 @@ type Manager struct {
 
 	subMu sync.Mutex
 	subs  map[chan struct{}]bool
+
+	stats deskStats // counters for /metrics (metrics.go)
 }
 
 var ErrNotReady = errors.New("The desks are being prepared. Try again in a few minutes.")
@@ -155,7 +157,8 @@ func newID() string {
 }
 
 // Start admits a desk for u into the wanted slot and restores it in the background.
-func (m *Manager) Start(u User, kind Kind, want int) (*Desk, error) {
+func (m *Manager) Start(u User, kind Kind, want int) (_ *Desk, err error) {
+	defer func() { m.stats.admission(kind, err) }()
 	if kind != KindNormal && kind != KindPrivate {
 		return nil, fmt.Errorf("unknown kind")
 	}
@@ -229,6 +232,7 @@ func (m *Manager) launch(d *Desk) {
 	d.State = StateRunning
 	d.IdleSince = time.Now()
 	m.mu.Unlock()
+	m.stats.ready(time.Since(t0))
 	log.Printf("desk %s (%s, %s, slot %d) ready in %s", d.ID, d.Owner, d.Kind, d.Slot+1, time.Since(t0).Round(time.Millisecond))
 	m.notify()
 	go m.watch(d, vm)
@@ -358,6 +362,7 @@ func (m *Manager) watch(d *Desk, vm *VM) {
 // endedLocked forgets the desk's id (its pages now show it ended) and records why; the slot stays
 // held until teardown().
 func (m *Manager) endedLocked(d *Desk, e Ended) {
+	m.stats.ended(e.Kind, e.Reason)
 	delete(m.byID, d.ID)
 	m.ended[d.ID] = e
 	for id, x := range m.ended {

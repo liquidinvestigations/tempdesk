@@ -23,7 +23,7 @@ flowchart TB
             direction LR
             authentik["authentik<br/>SSO, TOTP, invitations, homepage"]
             desks["desks (our code)<br/>board, lifecycle, session proxy"]
-            grafana["Grafana<br/>LLM usage"]
+            grafana["Grafana<br/>usage, desks, VPN, logins"]
             zot[("zot<br/>image registry")]
         end
 
@@ -73,7 +73,7 @@ guest image ([guest/](../guest/)).
 | WireGuard and self-service devices | wg-portal v2 | [platform/values/wg-portal.yaml.gotmpl](../platform/values/wg-portal.yaml.gotmpl) |
 | HTTPS, routing, OIDC in front of desks | Envoy Gateway (Gateway API) | [platform/charts/tempdesk-base/](../platform/charts/tempdesk-base/) |
 | LLM proxy: per-user keys, hourly token limits, metrics | Envoy AI Gateway, Envoy rate limit + Redis | [platform/charts/tempdesk-llm/](../platform/charts/tempdesk-llm/) |
-| Usage records and dashboard | VictoriaMetrics single, Grafana | [platform/values/](../platform/values/), [platform/grafana/](../platform/grafana/) |
+| Metrics and dashboards | VictoriaMetrics single, Grafana | [platform/values/](../platform/values/), [platform/grafana/](../platform/grafana/) |
 | TLS | cert-manager, Let's Encrypt DNS-01 on Cloudflare | `tempdesk-base` |
 | Image registry | zot | [platform/values/zot.yaml](../platform/values/zot.yaml) |
 | Storage | local-path-provisioner on a Talos user volume | [talos/patch-node.yaml](../talos/patch-node.yaml) |
@@ -90,7 +90,7 @@ The only port open to the internet is the WireGuard UDP port, which the host for
 | `auth.` | authentik: login, enrollment, homepage, admin UI | WireGuard |
 | `vpn.` | wg-portal: own WireGuard devices; all peers for admins | WireGuard |
 | `desks.` | the desks app | WireGuard |
-| `usage.` | Grafana, LLM tokens per user | WireGuard, admins only |
+| `usage.` | Grafana: LLM tokens, desks, VPN, logins, platform | WireGuard, admins only |
 | `registry.` | zot (push from the admin's machine, pull by the node) | WireGuard and the node |
 
 - `DOMAIN` and `*.DOMAIN` are public DNS records that point at the **private** address 10.77.0.1. They
@@ -100,15 +100,24 @@ The only port open to the internet is the WireGuard UDP port, which the host for
   default. WireGuard clients reach only Envoy on 10.77.0.1:443. The Talos and Kubernetes APIs accept only
   the host's address: the host forwards them from the admin network (`TD_ADMIN_*` in
   [hosting/tempdesk.env.example](../hosting/tempdesk.env.example)) with its own source address.
-- Each WireGuard config routes only 10.77.0.0/24, so a person's other traffic does not pass through tempdesk.
+- Each WireGuard config routes and accepts only 10.77.0.1/32: a person's other traffic does not pass through
+  tempdesk, and the device drops anything that comes from another device's address.
+- Devices are isolated ([wg-guard](../platform/values/wg-portal.yaml.gotmpl)): a device may send only HTTPS
+  and ping to 10.77.0.1. Not to other devices, pods, ClusterIPs, the host, the internet or the admins'
+  network, even with a config edited to route them; and nothing may open a connection to a device.
+  [platform/test/vpn-isolation.sh](../platform/test/vpn-isolation.sh) checks this with two real devices.
 
 ### Network zones and firewalls
 
 Each box is a zone. Each arrow is a connection the firewalls allow to be opened, with its port. Every
-other connection into a zone is dropped. There are three firewalls:
+other connection into a zone is dropped. There are four firewalls:
 
-- the host's nftables table `inet tempdesk` ([hosting/tempdesk-net.sh](../hosting/tempdesk-net.sh));
-- the Talos ingress firewall of the root VM ([talos/patch-firewall.yaml](../talos/patch-firewall.yaml));
+- the host's nftables table `inet tempdesk` ([hosting/tempdesk-net.sh](../hosting/tempdesk-net.sh)); it also
+  drops anything the VM forwards with a source other than its own address;
+- the Talos ingress firewall of the root VM ([talos/patch-firewall.yaml](../talos/patch-firewall.yaml)), which
+  filters only traffic to the node itself;
+- wg-guard, the nftables table `inet tempdesk-wg` in the root VM, which filters what WireGuard devices send
+  and what may be sent to them (wg-portal's pod loads it: [platform/values/wg-portal.yaml.gotmpl](../platform/values/wg-portal.yaml.gotmpl));
 - the nftables rules of the desks pod ([desks/net.go](../desks/net.go)).
 
 ```mermaid
@@ -165,8 +174,10 @@ flowchart TB
 What is **not** allowed:
 
 - **From the internet:** only the WireGuard port is open. TLS, the sign-in pages and the APIs are not reachable.
-- **From WireGuard clients:** only Envoy's 443. Not the Talos or Kubernetes APIs, the kubelet, or
-  wg-portal's own HTTP port. Their AllowedIPs cover only 10.77.0.0/24.
+- **From WireGuard clients:** only Envoy's 443 (and ping to 10.77.0.1). Not each other, pods, ClusterIPs, the
+  Talos or Kubernetes APIs, the kubelet, wg-portal's own HTTP port, the host, the internet or the admins'
+  network. Their AllowedIPs cover only 10.77.0.1/32.
+- **To WireGuard clients:** no new connections, from pods or anything else.
 - **From desks:**
   - no private, shared, link-local or multicast addresses, so not other desks, the node, pods, services,
     WireGuard clients or the host's networks;
@@ -174,7 +185,8 @@ What is **not** allowed:
   - private desks: nothing but Tor and the LLM gateway.
 - **From the root VM:** no connections to services of the host itself.
 - **From other pods:** they can reach `desks:8080`, but desks answers only requests that carry Envoy's
-  proxy secret.
+  proxy secret. Redis (the LLM rate limits) and VictoriaMetrics need passwords that `install.sh`
+  generates once (`REDIS_PASSWORD`, `VM_PASSWORD` in `platform.env`) and keeps in Kubernetes Secrets.
 
 ### Subdomains and who may use them
 
@@ -199,7 +211,7 @@ flowchart LR
     admin -->|"admin interface"| auth
     admin -->|"all peers"| vpn
     admin -->|"end any desk, idle time"| desksd
-    admin -->|"tokens per user"| usage
+    admin -->|"tokens, desks, VPN, logins"| usage
     builder -->|"push, password"| registry
     node -->|"pull, password"| registry
 ```
@@ -475,7 +487,8 @@ One image for every desk: [guest/](../guest/), built by `desks/guest-push.sh` in
 | LLM endpoint | `tempdesk-llm-proxy` on 127.0.0.1:8781. For every request it reads the URL, model and key that arrived through MMDS, so the key is never in the snapshot and the app needs no restart |
 
 **The agent works without approval prompts.** Computer use, browser control, shell and files are all
-allowed, because the desk is throwaway. A wrapper around the computer-use driver
+allowed, because the desk is throwaway. Every MCP server in config.json has
+`"defaultToolsApprovalMode": "auto"`: without it the app asks the person before each MCP tool call. A wrapper around the computer-use driver
 ([guest/cua-driver/cua-driver-wrapper](../guest/cua-driver/cua-driver-wrapper)) bridges the app's
 macOS-shaped expectations to the Linux driver. The browsers build accessibility trees, so the agent can
 act on a page's elements. xfwm4's compositor is on, so screenshots of covered windows are not black.
@@ -490,7 +503,7 @@ act on a page's elements. xfwm4's compositor is on, so screenshots of covered wi
 - apt and other maintenance timers are masked, and there is no NTP client: the identity agent sets the
   clock after each restore.
 
-**Swap.** Each desk has an 8 GiB swap file of its own, preallocated on the root VM's disk:
+**Swap.** Each desk has a 7 GiB swap file of its own, preallocated on the root VM's disk:
 
 - It is attached as `/dev/vdb` and opened after the restore with dm-crypt (aes-xts, a 512-bit random key
   read after the RNG was reseeded), with zswap in front of it.
@@ -506,7 +519,7 @@ act on a page's elements. xfwm4's compositor is on, so screenshots of covered wi
 | Auth | `Authorization: Bearer <key>`. Keys are in the Secret `llm/llm-user-keys` (`<username>: <key>`), written by desks (RBAC: that one Secret). The client id goes upstream as `x-tempdesk-user` |
 | Request size | up to 16 MiB: the agent sends screenshots and tool definitions in every request |
 | Limits | per user per rolling hour: input not cached 21,600,000; cached input 540,000,000; output 1,080,000 tokens. Above a limit the gateway answers **429** until the window allows again. A request is charged its tokens from the response, so the one that crosses a limit completes and the next one is refused. Change them in [platform/values/tempdesk-llm.yaml.gotmpl](../platform/values/tempdesk-llm.yaml.gotmpl) |
-| Metrics | VictoriaMetrics scrapes `gen_ai_client_token_usage_*` from the gateway every 15 s, labelled by `tempdesk_user` and `gen_ai_token_type` (`input` including cached, `cached_input`, `output`, ...). Grafana's dashboard and the desks app's usage panel use the same queries |
+| Metrics | VictoriaMetrics scrapes the gateway's `gen_ai_*` sums and counts every 30 s ([Metrics](#metrics)); the token series are labelled by `tempdesk_user` and `gen_ai_token_type` (`input` including cached, `cached_input`, `output`, ...). Grafana's dashboard and the desks app's usage panel use the same queries |
 
 
 ```mermaid
@@ -534,9 +547,43 @@ sequenceDiagram
         GW->>RL: charge input, cached input and output tokens
         GW-->>App: response
     end
-    VM->>GW: scrape gen_ai token metrics every 15 s
+    VM->>GW: scrape gen_ai token metrics every 30 s
     UI->>VM: tokens per user, rolling hour
 ```
+
+## Metrics
+
+VictoriaMetrics keeps every series at one resolution, a sample every 30 s (`dedup.minScrapeInterval`), for
+**90 days** ([platform/values/vmsingle.yaml](../platform/values/vmsingle.yaml)). Everything is measured from
+outside the desks: the guest runs nothing for it.
+
+| Job | Source | What |
+|---|---|---|
+| `llm-gateway` | the AI Gateway's extproc sidecar | tokens per user and type, request latency (`gen_ai_*`, sums and counts, no histogram buckets) |
+| `desks` | desks' `/metrics` on port 9090 (not in its Service) | desks open per person (`tempdesk_desk{owner,slot,kind,state}`), starts, refusals and ends by reason, time to ready; per desk: CPU of its Firecracker process (total and guest vCPU time), host memory (own pages, shared snapshot pages), network bytes on its tap; and from Firecracker's balloon statistics the guest's memory, page cache (which holds the desk's RAM files), swap in/out, page faults and OOM kills |
+| `wg-portal` | wg-portal's `:8787` on the node, every 60 s | bytes and last handshake of every WireGuard device, labelled with its `user` |
+| `authentik` | authentik server and worker, port 9300 | request durations, flows, tasks (no logins: those are below) |
+| `envoy` | both Envoy proxies, port 19001 | requests, 5xx and response time per backend, open connections |
+| `cadvisor` | the kubelet | CPU, memory and OOM kills per container, network per pod, the node's memory and its eth0 and `wg-tempdesk` traffic |
+
+Logins are not metrics: Grafana reads them from authentik's event log (`authentik_events_event`) through a
+second data source with the role `grafana_events`, which may read only the columns `created`, `action`,
+`user` and `context` of that table ([platform/install.sh](../platform/install.sh)). authentik keeps events
+for 365 days (its *event retention* setting).
+
+Dashboards ([platform/grafana/](../platform/grafana/)): *LLM tokens per user per hour*, *Desks* (people,
+slots, admissions and each desk's resources), *VPN* (devices and traffic per person), *Logins per person*,
+*Platform* (node, pods, Envoy, authentik).
+
+Not measurable from outside: how full a desk's swap is (the file is preallocated and encrypted) and how much
+of its RAM file system is used apart from the page cache.
+
+The balloon statistics need a snapshot built with them (`stats_polling_interval_s`, 10 s): a snapshot keeps the
+setting, and it can't be turned on after a restore. **They don't work yet** (Firecracker 1.19, guest 6.18.68):
+the guest negotiates the statistics queue, but Firecracker never receives its first statistics buffer, even
+in the cold-booted builder, so it never asks again (no interrupts on the guest's `virtio0`) and
+`GET /balloon/statistics` has only the balloon's size. The `tempdesk_desk_guest_*` series stay empty and
+desks logs this once. The same guest also does not accept free page reporting (feature bit 5 is off).
 
 ## Memory and disk
 
@@ -569,8 +616,8 @@ flowchart LR
         direction TB
         eph["EPHEMERAL 24 GiB<br/>images, logs"]
         lp["local-path-provisioner: the rest<br/>PVCs, tempdesk-data/, tempdesk-swap/"]
-        sw1["desk 1 swap 8 GiB<br/>(ciphertext)"]
-        sw2["desk 2 swap 8 GiB"]
+        sw1["desk 1 swap 7 GiB<br/>(ciphertext)"]
+        sw2["desk 2 swap 7 GiB"]
         lp --- sw1 & sw2
     end
     d1 -.->|"zswap, then dm-crypt"| sw1
@@ -582,7 +629,7 @@ The root VM's disk is 70 GiB:
 | Volume | Size | Holds |
 |---|---|---|
 | EPHEMERAL | 24 GiB | containerd images, pod logs |
-| `local-path-provisioner` | the rest (about 45 GB) | PVCs: registry, authentik's database, wg-portal, VictoriaMetrics; the desks' data (`tempdesk-data/`: guest artifacts, the warm snapshot, jails, settings) and swap files (`tempdesk-swap/`, 8 GiB each) |
+| `local-path-provisioner` | the rest (about 45 GB) | PVCs: registry, authentik's database, wg-portal, VictoriaMetrics; the desks' data (`tempdesk-data/`: guest artifacts, the warm snapshot, jails, settings) and swap files (`tempdesk-swap/`, 7 GiB each) |
 
 Growing the disk grows the second volume ([operations.md](operations.md#grow-the-root-vms-disk)).
 
@@ -592,7 +639,7 @@ Growing the disk grows the second volume ([operations.md](operations.md#grow-the
 |---|---|
 | `config.env` ([example](../config.env.example)) | domain, Cloudflare token, WireGuard endpoint, LLM upstream, first admin, time zone, test accounts |
 | `tempdesk.env` on the host ([example](../hosting/tempdesk.env.example)) | interfaces and addresses, the VM's disk, CPUs and RAM |
-| [desks/deploy/desks.yaml](../desks/deploy/desks.yaml) | `SLOTS` (2), `DESK_MEMORY_MIB` (5120), `DESK_VCPUS` (2), `DESKS_PER_USER` (2), `IDLE_MINUTES` (15, the default; admins change it in the app), `SWAP_MIB` (8192), `DISK_RESERVE_MIB` (2048) |
+| [desks/deploy/desks.yaml](../desks/deploy/desks.yaml) | `SLOTS` (2), `DESK_MEMORY_MIB` (5120), `DESK_VCPUS` (2), `DESKS_PER_USER` (2), `IDLE_MINUTES` (15, the default; admins change it in the app), `SWAP_MIB` (7168), `DISK_RESERVE_MIB` (2048) |
 | [platform/values/tempdesk-llm.yaml.gotmpl](../platform/values/tempdesk-llm.yaml.gotmpl) | LLM token limits |
 | [platform/values/wg-portal.yaml.gotmpl](../platform/values/wg-portal.yaml.gotmpl) | WireGuard devices per person (`limit_additional_user_peers`: 2, so 3 in total) |
 

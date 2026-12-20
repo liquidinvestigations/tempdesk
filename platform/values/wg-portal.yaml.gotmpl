@@ -29,6 +29,50 @@ service:
 resources:
   requests: {cpu: 10m, memory: 32Mi}
   limits: {memory: 256Mi}
+# wg-guard: the only traffic a WireGuard device may send is HTTPS (and ping) to 10.77.0.1, where Envoy serves
+# every app. Not to other devices, pods, ClusterIPs, the host, the internet or the admins' network, and no
+# connection may be opened towards a device (docs/architecture.md, "Access: WireGuard only"). Talos's
+# firewall filters only traffic to the node itself, so this nftables table, in the node's network namespace
+# (the pod has hostNetwork), does the rest. It filters before routing and before kube-proxy's DNAT of
+# 10.77.0.1:443 to Envoy, after conntrack. The init container loads it before wg-portal brings the
+# interface up; the sidecar loads it again every 30 s, in case anything removed it.
+initContainers:
+  - name: wg-guard-init
+    image: ghcr.io/h44z/wg-portal:v2.3.1
+    command: [sh, -c, 'sh -c "$WG_GUARD"']
+    env: &wgGuardEnv
+      - name: WG_GUARD
+        value: |
+          set -e
+          nft -f - <<'EOF'
+          table inet tempdesk-wg
+          delete table inet tempdesk-wg
+          table inet tempdesk-wg {
+            chain from_devices {
+              type filter hook prerouting priority mangle; policy accept;
+              iifname "wg-tempdesk" ip daddr 10.77.0.1 tcp dport 443 accept
+              iifname "wg-tempdesk" ip daddr 10.77.0.1 ct state established,related accept
+              iifname "wg-tempdesk" ip daddr 10.77.0.1 icmp type echo-request accept
+              iifname "wg-tempdesk" counter drop
+            }
+            chain to_devices {
+              type filter hook forward priority filter - 5; policy accept;
+              oifname "wg-tempdesk" ct state new counter drop
+            }
+          }
+          EOF
+    securityContext: &wgGuardSecurity
+      capabilities: {drop: [ALL], add: [NET_ADMIN]}
+    resources: &wgGuardResources
+      requests: {cpu: 1m, memory: 8Mi}
+      limits: {memory: 32Mi}
+sidecarContainers:
+  - name: wg-guard
+    image: ghcr.io/h44z/wg-portal:v2.3.1
+    command: [sh, -c, 'while :; do sh -c "$WG_GUARD" || echo "wg-guard: loading the rules failed"; sleep 30; done']
+    env: *wgGuardEnv
+    securityContext: *wgGuardSecurity
+    resources: *wgGuardResources
 config:
   core:
     admin_user: admin

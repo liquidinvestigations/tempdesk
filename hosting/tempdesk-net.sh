@@ -46,7 +46,10 @@ EOF
 		oifname "$TD_BRIDGE" ct state established,related accept
 		oifname "$TD_BRIDGE" ct status dnat accept
 		oifname "$TD_BRIDGE" iifname != "$TD_BRIDGE" counter drop
-		# Out of the VM: the internet and the admin network only.
+		# Out of the VM: only its own address (not WireGuard devices or pods it would route), and only to
+		# the internet and the admin network.
+		iifname "$TD_BRIDGE" ip saddr != $TD_VM_IP counter drop
+		iifname "$TD_BRIDGE" meta nfproto ipv6 counter drop
 		iifname "$TD_BRIDGE" oifname "$TD_PUBLIC_IF" accept
 EOF
 	[ -z "${TD_ADMIN_IF:-}" ] || cat <<EOF

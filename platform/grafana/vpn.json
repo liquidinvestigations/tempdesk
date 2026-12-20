@@ -1,0 +1,472 @@
+{
+ "title": "VPN: devices and traffic per person",
+ "uid": "vpn",
+ "schemaVersion": 39,
+ "version": 1,
+ "editable": false,
+ "time": {
+  "from": "now-24h",
+  "to": "now"
+ },
+ "refresh": "1m",
+ "tags": [
+  "tempdesk",
+  "vpn"
+ ],
+ "templating": {
+  "list": []
+ },
+ "panels": [
+  {
+   "type": "text",
+   "title": "",
+   "options": {
+    "mode": "markdown",
+    "content": "WireGuard devices of each person, from wg-portal (`wireguard_peer_*`, read from WireGuard once a minute). A device counts as online when its last handshake is under 3 minutes old. Traffic is what the device exchanged with tempdesk (the configs route only tempdesk's network): mostly the desks' screens."
+   },
+   "id": 1,
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 3
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Devices online",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "count((time() - wireguard_peer_last_handshake_seconds) < 180) or vector(0)",
+     "legendFormat": "online",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "area",
+    "textMode": "value_and_name"
+   },
+   "id": 2,
+   "gridPos": {
+    "x": 0,
+    "y": 3,
+    "w": 6,
+    "h": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "People online",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "count(count by (user) ((time() - wireguard_peer_last_handshake_seconds) < 180)) or vector(0)",
+     "legendFormat": "people",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "area",
+    "textMode": "value_and_name"
+   },
+   "id": 3,
+   "gridPos": {
+    "x": 6,
+    "y": 3,
+    "w": 6,
+    "h": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Devices configured",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "count(wireguard_peer_last_handshake_seconds)",
+     "legendFormat": "devices",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "area",
+    "textMode": "value_and_name"
+   },
+   "id": 4,
+   "gridPos": {
+    "x": 12,
+    "y": 3,
+    "w": 6,
+    "h": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "WireGuard traffic now",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "sum(rate(container_network_receive_bytes_total{interface=\"wg-tempdesk\"}[$__rate_interval])) + sum(rate(container_network_transmit_bytes_total{interface=\"wg-tempdesk\"}[$__rate_interval]))",
+     "legendFormat": "both directions",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "Bps"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "none",
+    "graphMode": "area",
+    "textMode": "value_and_name"
+   },
+   "id": 5,
+   "gridPos": {
+    "x": 18,
+    "y": 3,
+    "w": 6,
+    "h": 4
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Devices online per person",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "count by (user) ((time() - wireguard_peer_last_handshake_seconds) < 180)",
+     "legendFormat": "{{user}}",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 40,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      }
+     },
+     "min": 0,
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 6,
+   "gridPos": {
+    "x": 0,
+    "y": 7,
+    "w": 12,
+    "h": 8
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Traffic per person",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "sum by (user) (rate(wireguard_peer_sent_bytes_total[$__rate_interval]))",
+     "legendFormat": "{{user}} to devices",
+     "range": true
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "sum by (user) (rate(wireguard_peer_received_bytes_total[$__rate_interval]))",
+     "legendFormat": "{{user}} from devices",
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "Bps",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 7,
+   "gridPos": {
+    "x": 12,
+    "y": 7,
+    "w": 12,
+    "h": 8
+   }
+  },
+  {
+   "type": "table",
+   "title": "Devices, over the selected time range",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "vmsingle"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "max by (user, name, addresses) (wireguard_peer_last_handshake_seconds > 0) * 1000",
+     "legendFormat": "",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "sum by (user, name, addresses) (increase(wireguard_peer_sent_bytes_total[$__range]))",
+     "legendFormat": "",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "vmsingle"
+     },
+     "expr": "sum by (user, name, addresses) (increase(wireguard_peer_received_bytes_total[$__range]))",
+     "legendFormat": "",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "last handshake"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "dateTimeFromNow"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "to device"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "from device"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "filterFieldsByName",
+     "options": {
+      "include": {
+       "pattern": "^(user|name|addresses|Value #A|Value #B|Value #C)$"
+      }
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "renameByName": {
+       "Value #A": "last handshake",
+       "Value #B": "to device",
+       "Value #C": "from device",
+       "user": "person",
+       "name": "device",
+       "addresses": "address"
+      }
+     }
+    }
+   ],
+   "id": 8,
+   "gridPos": {
+    "x": 0,
+    "y": 15,
+    "w": 24,
+    "h": 10
+   }
+  }
+ ]
+}

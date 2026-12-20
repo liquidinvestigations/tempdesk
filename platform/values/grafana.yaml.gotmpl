@@ -3,7 +3,7 @@
 # (Secret grafana-admin) is break-glass only, the login form is hidden.
 admin:
   existingSecret: grafana-admin          # install.sh
-envFromSecret: grafana-env               # GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET (install.sh)
+envFromSecret: grafana-env               # GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET, GRAFANA_DB_PASSWORD, VM_PASSWORD (install.sh)
 persistence:
   enabled: false                         # state is provisioned; sessions live in the sqlite in emptyDir
 testFramework:
@@ -56,7 +56,27 @@ datasources:
         type: prometheus
         access: proxy
         url: http://vmsingle.monitoring.svc.cluster.local:8428
+        basicAuth: true
+        basicAuthUser: tempdesk
+        secureJsonData:
+          basicAuthPassword: ${VM_PASSWORD}
         isDefault: true
+        editable: false
+      # authentik's event log (logins), read-only: the role grafana_events may read only created, action,
+      # user and context of authentik_events_event (platform/install.sh).
+      - name: authentik logins
+        uid: authentik-db
+        type: grafana-postgresql-datasource
+        access: proxy
+        url: authentik-db-rw.authentik.svc.cluster.local:5432
+        user: grafana_events
+        jsonData:
+          database: authentik
+          sslmode: require
+          postgresVersion: 1500
+          maxOpenConns: 2
+        secureJsonData:
+          password: ${GRAFANA_DB_PASSWORD}
         editable: false
 dashboardProviders:
   dashboardproviders.yaml:
@@ -74,3 +94,15 @@ dashboards:
     llm-tokens:
       json: |
 {{ readFile "../grafana/llm-tokens.json" | indent 8 }}
+    desks:
+      json: |
+{{ readFile "../grafana/desks.json" | indent 8 }}
+    vpn:
+      json: |
+{{ readFile "../grafana/vpn.json" | indent 8 }}
+    logins:
+      json: |
+{{ readFile "../grafana/logins.json" | indent 8 }}
+    platform:
+      json: |
+{{ readFile "../grafana/platform.json" | indent 8 }}

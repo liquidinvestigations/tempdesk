@@ -40,6 +40,9 @@ add OIDC_DESKS_SECRET "$(rnd 64)"
 add OIDC_VPN_SECRET "$(rnd 64)"
 add OIDC_USAGE_SECRET "$(rnd 64)"
 add GRAFANA_ADMIN_PASSWORD "$(rnd 32)"             # Grafana local admin: break-glass only
+add GRAFANA_DB_PASSWORD "$(rnd 40)"                # Postgres role grafana_events (authentik's login events)
+add REDIS_PASSWORD "$(rnd 40)"                     # Redis of the LLM rate limits (envoy-ratelimit)
+add VM_PASSWORD "$(rnd 40)"                        # VictoriaMetrics basic auth, user tempdesk (Grafana, desks)
 add DESKS_PROXY_SECRET "$(rnd 48)"                 # header X-Tempdesk-Proxy-Secret (Envoy -> desks)
 add LLM_TEST_KEY "$(rnd 43)"                       # LLM client id platform-test
 add LLM_RATELIMIT_TEST_KEY "$(rnd 43)"             # LLM client id ratelimit-test
@@ -123,8 +126,18 @@ printf '%s\n' "client-secret=$OIDC_DESKS_SECRET" | secret_env gateway desks-oidc
 # The secret Envoy adds to every request to desks (X-Tempdesk-Proxy-Secret, docs/architecture.md).
 # helmfile reads it from this Secret (ref+k8s://) into the desks route.
 printf '%s\n' "secret=$DESKS_PROXY_SECRET" | secret_env desks desks-proxy-secret
-# Grafana.
-printf '%s\n' "GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET=$OIDC_USAGE_SECRET" | secret_env monitoring grafana-env
+# Grafana, and its read-only Postgres role for authentik's login events (CNPG creates the role from the Secret).
+printf '%s\n' "GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET=$OIDC_USAGE_SECRET" "GRAFANA_DB_PASSWORD=$GRAFANA_DB_PASSWORD" \
+	"VM_PASSWORD=$VM_PASSWORD" | secret_env monitoring grafana-env
+# VictoriaMetrics' basic auth: the server reads the password file; desks queries it for the usage panel.
+printf '%s\n' "password=$VM_PASSWORD" | secret_env monitoring vmsingle-auth
+printf '%s\n' "password=$VM_PASSWORD" | secret_env desks desks-vm-auth
+# Redis of the rate limits: its config line, and the password for envoy-ratelimit (REDIS_AUTH).
+printf '%s\n' "auth.conf=requirepass $REDIS_PASSWORD" | secret_env llm redis-auth
+printf '%s\n' "password=$REDIS_PASSWORD" | secret_env envoy-gateway-system ratelimit-redis-auth
+printf '%s\n' "username=grafana_events" "password=$GRAFANA_DB_PASSWORD" |
+	kubectl -n authentik create secret generic authentik-db-grafana --type=kubernetes.io/basic-auth \
+		--from-env-file=/dev/stdin --dry-run=client -o yaml | apply
 printf '%s\n' "admin-user=admin" "admin-password=$GRAFANA_ADMIN_PASSWORD" | secret_env monitoring grafana-admin
 # Users' LLM keys: desks owns the content. Made once, never overwritten; the platform only adds its two
 # test clients when missing.
@@ -140,6 +153,17 @@ done
 
 # 5. Charts.
 helmfile -f "$root/platform/helmfile.yaml" sync
+# Grafana's login panels read these columns of authentik's event log, and nothing else of its database
+# (the table exists once authentik has migrated, which the sync above waited for).
+pg=$(kubectl -n authentik get pod -l cnpg.io/cluster=authentik-db,cnpg.io/instanceRole=primary -o name)
+for _ in $(seq 30); do
+	kubectl -n authentik exec "$pg" -c postgres -- psql -d authentik -Atc \
+		"select 1 from pg_roles where rolname='grafana_events'" 2>/dev/null | grep -q 1 && break
+	sleep 2
+done
+kubectl -n authentik exec "$pg" -c postgres -- psql -d authentik -v ON_ERROR_STOP=1 -q \
+	-c 'GRANT CONNECT ON DATABASE authentik TO grafana_events' \
+	-c 'GRANT SELECT (created, action, "user", context) ON authentik_events_event TO grafana_events' >/dev/null
 
 # 6. containerd on the node pulls from the registry with these credentials (Talos RegistryAuthConfig).
 #    The registry has a public Let's Encrypt certificate, so no TLS or mirror override is needed.

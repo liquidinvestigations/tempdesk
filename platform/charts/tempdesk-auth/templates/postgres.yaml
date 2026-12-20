@@ -1,5 +1,7 @@
 # Postgres for authentik (CloudNativePG, one instance). CNPG makes the Secret authentik-db-app
-# (username authentik, password) that the authentik pods read.
+# (username authentik, password) that the authentik pods read. The role grafana_events (password in the
+# Secret authentik-db-grafana, install.sh) is Grafana's: install.sh grants it SELECT on a few columns of
+# authentik's event log (logins), nothing else.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
@@ -12,6 +14,12 @@ spec:
     initdb:
       database: authentik
       owner: authentik
+  managed:
+    roles:
+      - name: grafana_events
+        ensure: present
+        login: true
+        passwordSecret: {name: authentik-db-grafana}
   storage:
     size: {{ .Values.postgres.storage }}
     storageClass: {{ .Values.postgres.storageClass }}

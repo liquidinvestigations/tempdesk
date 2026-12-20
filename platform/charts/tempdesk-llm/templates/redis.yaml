@@ -1,5 +1,6 @@
 # Counters of the Envoy rate-limit service (Envoy Gateway's envoy-ratelimit). Volatile on purpose:
-# a restart resets the hourly windows.
+# a restart resets the hourly windows. Password: the Secret redis-auth (auth.conf: "requirepass ...",
+# platform/install.sh); envoy-ratelimit sends it as REDIS_AUTH (values/envoy-gateway.yaml).
 apiVersion: v1
 kind: Service
 metadata:
@@ -30,7 +31,9 @@ spec:
       containers:
         - name: redis
           image: {{ .Values.redis.image }}
-          args: ["--save", "", "--appendonly", "no", "--maxmemory", "48mb", "--maxmemory-policy", "volatile-ttl"]
+          args: ["/etc/redis/auth.conf", "--save", "", "--appendonly", "no", "--maxmemory", "48mb", "--maxmemory-policy", "volatile-ttl"]
+          volumeMounts:
+            - {name: auth, mountPath: /etc/redis, readOnly: true}
           ports:
             - {name: redis, containerPort: 6379}
           securityContext:
@@ -39,3 +42,6 @@ spec:
           resources:
             requests: {cpu: 10m, memory: 16Mi}
             limits: {memory: 64Mi}
+      volumes:
+        - name: auth
+          secret: {secretName: redis-auth, defaultMode: 0444}

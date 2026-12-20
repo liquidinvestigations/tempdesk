@@ -20,7 +20,7 @@ it is deleted with everything in it.
   tunnel. Each person can have up to three devices.
 - **Stock software for everything but the desks.** authentik (SSO, invitations, TOTP, the app homepage),
   wg-portal (WireGuard devices), Envoy Gateway and Envoy AI Gateway (routing, OIDC, LLM keys and hourly
-  token limits), cert-manager, Grafana and VictoriaMetrics (LLM usage). All of it is configured
+  token limits), cert-manager, Grafana and VictoriaMetrics (LLM usage, desks, VPN, logins). All of it is configured
   declaratively on Talos Linux.
 - **One service of our own**, [desks/](desks/): the slots board, the lifecycle of the Firecracker
   microVMs, the session proxy and the per-user LLM keys.

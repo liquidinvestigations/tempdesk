@@ -1,8 +1,9 @@
 # Talos ingress firewall of the tempdesk root VM: block by default, open only what is used.
 # Sources: 10.123.0.1 = the host (it forwards the admins' Talos and Kubernetes API connections with its
 # own address, hosting/tempdesk-net.sh), 10.244.0.0/16 = pods. Loopback and established traffic are
-# always allowed by Talos. Tempdesk WireGuard clients (10.77.0.0/24) reach only Envoy on 10.77.0.1:443, not
-# apid, the API server, kubelet or wg-portal's plain-HTTP ports.
+# always allowed by Talos. This firewall sees only traffic to the node itself; what WireGuard devices may send
+# elsewhere is wg-guard's (platform/values/wg-portal.yaml.gotmpl). Tempdesk WireGuard clients (10.77.0.0/24) reach only Envoy on 10.77.0.1:443, not
+# apid, the API server, kubelet or wg-portal's plain-HTTP ports (web UI, metrics).
 apiVersion: v1alpha1
 kind: NetworkDefaultActionConfig
 ingress: block
@@ -59,6 +60,16 @@ kind: NetworkRuleConfig
 name: wg-portal-web
 portSelector:
   ports: [8888]
+  protocol: tcp
+ingress:
+  - subnet: 10.244.0.0/16
+---
+# wg-portal's Prometheus metrics (host network, :8787): only pods (VictoriaMetrics scrapes it).
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: wg-portal-metrics
+portSelector:
+  ports: [8787]
   protocol: tcp
 ingress:
   - subnet: 10.244.0.0/16

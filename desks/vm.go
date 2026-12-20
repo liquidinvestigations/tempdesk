@@ -186,6 +186,26 @@ func (v *VM) API(method, path string, body any) error {
 	return nil
 }
 
+// APIGet reads a JSON answer of Firecracker's API into out, with a short timeout (metrics scrapes).
+func (v *VM) APIGet(path string, out any) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, "GET", "http://localhost"+path, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := v.http.Do(req)
+	if err != nil {
+		return fmt.Errorf("GET %s: %w", path, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 300 {
+		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return fmt.Errorf("GET %s: %s %s", path, resp.Status, strings.TrimSpace(string(msg)))
+	}
+	return json.NewDecoder(io.LimitReader(resp.Body, 1<<16)).Decode(out)
+}
+
 // Identity sends the per-clone identity to the guest agent (vsock port 52, see guest/README.md):
 // KEY=VALUE lines, END, and reads its one-line answer.
 func (v *VM) Identity(kv [][2]string) (string, error) {
@@ -320,6 +340,73 @@ func (v *VM) RSSMiB() int {
 		}
 	}
 	return 0
+}
+
+func (v *VM) pid() int {
+	if v == nil || v.cmd == nil || v.cmd.Process == nil {
+		return 0
+	}
+	return v.cmd.Process.Pid
+}
+
+// procCPU is the CPU time of the Firecracker process (all its threads) from /proc/<pid>/stat, in seconds:
+// total = utime + stime, guest = the part spent running the guest's vCPUs (guest_time, included in utime).
+// The jailer execs Firecracker in place, so the pid is Firecracker's.
+func procCPU(pid int) (total, guest float64, ok bool) {
+	b, err := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid))
+	if err != nil {
+		return 0, 0, false
+	}
+	s := string(b)
+	i := strings.LastIndexByte(s, ')') // comm may contain spaces
+	if i < 0 {
+		return 0, 0, false
+	}
+	f := strings.Fields(s[i+1:]) // f[0] is field 3 (state)
+	if len(f) < 41 {
+		return 0, 0, false
+	}
+	ut, _ := strconv.ParseFloat(f[11], 64) // field 14
+	st, _ := strconv.ParseFloat(f[12], 64) // field 15
+	gt, _ := strconv.ParseFloat(f[40], 64) // field 43
+	const hz = 100                         // USER_HZ on Linux
+	return (ut + st) / hz, gt / hz, true
+}
+
+// procMem reads the memory lines of /proc/<pid>/status that matter for a desk, in bytes: RssAnon (the
+// pages this desk wrote: its real cost), RssFile (pages of the shared snapshot memory file), RssShmem, VmSwap.
+func procMem(pid int) map[string]float64 {
+	b, err := os.ReadFile(fmt.Sprintf("/proc/%d/status", pid))
+	if err != nil {
+		return nil
+	}
+	want := map[string]string{"RssAnon:": "rss_anon", "RssFile:": "rss_file", "RssShmem:": "rss_shmem", "VmSwap:": "swap"}
+	out := map[string]float64{}
+	for _, l := range strings.Split(string(b), "\n") {
+		f := strings.Fields(l)
+		if len(f) >= 2 {
+			if k, ok := want[f[0]]; ok {
+				kb, _ := strconv.ParseFloat(f[1], 64)
+				out[k] = kb * 1024
+			}
+		}
+	}
+	return out
+}
+
+// tapBytes reads a tap's byte counters (host side, in this pod's netns): the tap's rx is what the guest
+// sent, its tx what the guest received.
+func tapBytes(tap string) (guestRx, guestTx float64, ok bool) {
+	rd := func(n string) (float64, error) {
+		b, err := os.ReadFile("/sys/class/net/" + tap + "/statistics/" + n)
+		if err != nil {
+			return 0, err
+		}
+		return strconv.ParseFloat(strings.TrimSpace(string(b)), 64)
+	}
+	tx, err1 := rd("tx_bytes")
+	rx, err2 := rd("rx_bytes")
+	return tx, rx, err1 == nil && err2 == nil
 }
 
 func (v *VM) Exited() bool {

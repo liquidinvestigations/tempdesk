@@ -148,7 +148,9 @@ func (s *Snapshot) build() error {
 		{"PUT", "/network-interfaces/eth0", map[string]any{"iface_id": "eth0", "host_dev_name": "tdb0", "guest_mac": "06:00:0a:c8:00:02"}},
 		{"PUT", "/vsock", map[string]any{"guest_cid": 3, "uds_path": "/v.sock"}},
 		{"PUT", "/mmds/config", map[string]any{"version": "V2", "network_interfaces": []string{"eth0"}}},
-		{"PUT", "/balloon", map[string]any{"amount_mib": 0, "deflate_on_oom": true, "free_page_reporting": true}},
+		// Balloon statistics (guest memory, page cache, swap in/out, faults, OOM kills) for /metrics. The interval
+		// is part of the snapshot: it can't be turned on after a restore.
+		{"PUT", "/balloon", map[string]any{"amount_mib": 0, "deflate_on_oom": true, "free_page_reporting": true, "stats_polling_interval_s": balloonStatsSeconds}},
 		{"PUT", "/actions", map[string]any{"action_type": "InstanceStart"}},
 	}
 	for _, st := range steps {

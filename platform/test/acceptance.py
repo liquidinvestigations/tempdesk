@@ -310,7 +310,8 @@ def step_vpn(b):
     conf = Path(dl.value.path()).read_text()
     fields = {k: v for k, v in re.findall(r"^(Address|AllowedIPs|Endpoint)\s*=\s*(.+)$", conf, re.M)}
     check("admin creates the first peer for a user and downloads its config",
-          "PrivateKey" in conf and fields.get("Endpoint") == cfg["WG_ENDPOINT"], json.dumps(fields))
+          "PrivateKey" in conf and fields.get("Endpoint") == cfg["WG_ENDPOINT"]
+          and fields.get("AllowedIPs") == "10.77.0.1/32", json.dumps(fields))
     ctx.close()
 
     ctx, page = vpn_login(b, who, env["TEST_USER_PASSWORD"], env["TEST_USER_TOTP_SECRET"])
