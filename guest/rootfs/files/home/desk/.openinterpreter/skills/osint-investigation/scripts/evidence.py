@@ -61,6 +61,11 @@ Date: {date} (UTC). Prepared on a throwaway tempdesk desk.
 ## What we could not establish
 -
 
+## Next steps for you
+(Steps only the person can take, each with the address, what to do and what it would answer: an account or an
+API key to create, a payment, a Telegram bot to message, a CAPTCHA to solve, a request to send, a page to open
+from a normal desk. See the osint-catalogue skill.)
+
 ## Method
 Sources searched, tools used, dates. Anything that touched the subject directly.
 

@@ -72,15 +72,11 @@ $T mmsi 538001234                  # ship MMSI -> station type and flag state, p
 - **AIS is self-reported**: names, destinations and positions can be spoofed, and ships switch it off
   ("going dark"). Gaps are not proof of wrongdoing; coverage is thin far from shore without satellite AIS.
 - **All times are UTC.** Convert to local time only in the final text, and say which zone.
-- **Private individuals.** Tracking a private person's jet is legal with public data in most places but
-  sensitive: report it only when it serves the investigation.
 
 ## Verify and cite
 
 - Cite `source_url` and `retrieved_at` for every position; positions are snapshots and change by the second.
 - Confirm identity with two sources (adsb.lol + hexdb, or OpenSky + map screenshot).
-- Save JSON and screenshots under `/home/desk/Desktop/` before the desk ends: the desk is deleted with
-  everything in it.
 
 Checked against the live services on 2026-12-19.
 

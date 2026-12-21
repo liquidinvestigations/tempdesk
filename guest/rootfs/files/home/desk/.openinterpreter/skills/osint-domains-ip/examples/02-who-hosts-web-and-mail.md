@@ -78,5 +78,3 @@ host), while its mail server, mail.nis.gr, is in an address block of Syzefxis In
 ## Pitfalls met
 
 - MaxMind's "US" for the Imperva address is the country centroid (37.751, -97.822), not a location.
-- Do not run `headers` or port scans against a security service's hosts: `headers` contacts the target and
-  the request would appear in its logs. Everything above was passive.

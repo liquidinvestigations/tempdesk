@@ -42,9 +42,6 @@ python3 -I $O no "Equinor ASA" --limit 1 --roles > $OSINT_CASE/sources/brreg-equ
   means GLEIF's issuer checked the data against the register.
 - GLEIF parents are accounting consolidation parents, not beneficial owners (people). For people, use
   registers of beneficial owners where they are public (UK PSC, `uk --psc` with a key) or annual reports.
-- Equinor ASA: "Daglig leder" is the chief executive (Anders Opedal), "Styre" the board. The register also
-  lists birth dates; use them only to tell namesakes apart, and do not copy them into reports about people
-  in their public role.
 - Not shown: shareholders. The Norwegian state's majority stake is documented in the company's annual
   report and the government's ownership report, not in this register.
 

@@ -81,9 +81,6 @@ Note that `[56]` is now a different element (a link): indices belong to one stat
 
 - The window still shows "Just a moment..." after 10 s: read the state again (the checkbox may have been
   replaced by a new one) and click the new index **once** more.
-- Still blocked: this Tor exit is refused. Go on with the osint-tor ladder: an archived copy
-  (osint-archives `examples/blocked-page-via-archive-mcp.md`), the site's API, or a retry about 10 minutes
-  later on another exit. Do not keep clicking, and never try an image CAPTCHA.
 
 ## What to write
 

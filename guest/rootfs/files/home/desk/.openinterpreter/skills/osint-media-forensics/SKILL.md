@@ -49,13 +49,12 @@ Work in `/home/desk/Desktop/<case>/`. Keep the original untouched; work on copie
    - Camera clock may be wrong or in another time zone; `creation_time` in MP4 is usually UTC.
 3. **First-seen search.** Find the earliest copy online: `reverse` gives Google Lens, Bing, Yandex and
    TinEye links (TinEye sorted oldest first). For video, run `frames`, pick 3-5 distinctive stills
-   (signs, buildings, skyline, faces only if needed) and upload them by hand in Firefox on each engine's
+   (signs, buildings, skyline, faces) and upload them by hand in Firefox on each engine's
    page. Also search the caption/keywords on the platform itself and on archives (osint-archives).
    An older copy with a different context = the claim is false or recycled.
 4. **Content checks.** Compare what is visible with the claim: weather that day (historic weather
    archives), shadows and sun angle (osint-geolocation `sun`), signage language, plates, uniforms,
    seasons/vegetation, landmarks. Geolocate it (osint-geolocation).
-5. **Source.** Who posted first, their history, were they there? Contact the uploader if safe.
 6. **Write down** each check, its result, and what would change your conclusion.
 
 ## AI-generated and edited media
@@ -63,8 +62,6 @@ Work in `/home/desk/Desktop/<case>/`. Keep the original untouched; work on copie
 - Cues (none conclusive): warped text and signs, wrong hands/teeth/ears/jewellery, inconsistent shadows
   and reflections, repeated textures, "too clean" skin, background people melting, missing EXIF with
   generator data in PNG text chunks, C2PA manifests naming a generator.
-- AI-detector websites are unreliable (high false positive and false negative rates). Never publish a
-  detector score as evidence; at most report it as one weak signal.
 - Error level analysis (ELA, e.g. FotoForensics) is easy to misread: re-saving, resizing and
   screenshots change it. Use it only to choose where to look closer.
 - **C2PA / Content Credentials:** `meta` reports `c2pa_jumbf_present` (JPEG APP11 / PNG caBX) and XMP
@@ -79,8 +76,6 @@ Work in `/home/desk/Desktop/<case>/`. Keep the original untouched; work on copie
   black boxes on the rendered page, the redaction failed (the text is still there). Render pages with the
   pdf skill to compare. `redact_annotations > 0` = redactions marked but possibly never applied.
 - `incremental_updates > 0`: older revisions may be recoverable by cutting the file after each `%%EOF`.
-- Leaked documents can identify the source (author names, printer dots, rsids, unique wording). Before
-  publishing anything, strip metadata from copies you share and talk to your editor about source safety.
 
 ## Sources and tools
 
@@ -91,9 +86,6 @@ Work in `/home/desk/Desktop/<case>/`. Keep the original untouched; work on copie
 | contentcredentials.org/verify | C2PA manifest | no | no (uploads file to Adobe-run site) | usually |
 | FotoForensics (ELA) | error level analysis | no | uploads file publicly | usually |
 | InVID-WeVerify plugin | video keyframes, many tools | no | no | n/a (browser extension, not installed) |
-
-Uploading a file to any website gives it to that site. Do not upload unpublished leaked material or
-images of vulnerable people; use the offline commands and URL-based search of already-public copies.
 
 ## Pitfalls
 

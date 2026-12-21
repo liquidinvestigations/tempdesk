@@ -64,8 +64,6 @@ Intellexit Investments C.V. 7245005BGHU08MXLV854
 - The exact search returned nothing and the fuzzy matches are different companies. Result: no LEI
   registered under the name Intellexa on 2026-12-19. Companies are not obliged to have an LEI, so this
   says nothing about whether the companies exist.
-- The page also loads Google reCAPTCHA. Replaying the API directly did not need it; if an API answers
-  401/403 without the browser, stop and use the website instead of imitating the browser.
 
 ## notes.md
 

@@ -17,7 +17,6 @@ Checked against the live services on 2026-12-19.
   the preinstalled `yt-dlp`; if it is bot-gated, fall back to `yt.py`.
 - **What works:** the normal web pages, and the transcript endpoint behind the "Show transcript" button
   (`youtubei/v1/get_panel`). `yt.py` uses only those. No cookies, no account, no API key.
-- Do not spend time on yt-dlp player clients, cookies or proxies. Use `yt.py` first.
 
 ## Quick start
 
@@ -29,10 +28,6 @@ python3 -I $YT transcript VIDEO_ID --format txt                    # or json (de
 python3 -I $YT grep VIDEO_ID "predator"                            # matching lines + youtu.be/ID?t=SEC links
 python3 -I $YT channel @handle --limit 30                          # or UC... channel id, or channel URL
 ```
-
-All output is JSON (except `transcript --format txt|srt`). Every record has a `source_url`; the output has
-`retrieved_at` (UTC). Save what you use under `/home/desk/Desktop/`, for example
-`python3 -I $YT transcript ID > /home/desk/Desktop/ID.transcript.json`.
 
 Many videos: loop in the shell and pause 2-3 s between videos so YouTube does not rate-limit the IP.
 
@@ -52,19 +47,12 @@ The channel feed is read with the osint-news skill:
 
 ## Downloading the video itself (yt-dlp)
 
-Only when you need the file (frames, audio, archiving). It works only if the player API is not gated for
-this IP; try once, and if it says "Sign in to confirm you're not a bot", stop and tell the person.
-
 ```bash
 yt-dlp --write-info-json --write-thumbnail -o "/home/desk/Desktop/<case>/sources/%(id)s.%(ext)s" "https://youtu.be/VIDEO_ID"
 yt-dlp --skip-download --write-auto-subs --sub-langs en -o "/home/desk/Desktop/<case>/sources/%(id)s" "https://youtu.be/VIDEO_ID"
 ```
 
 yt-dlp is preinstalled and breaks when YouTube changes. If a preinstalled tool fails because the site changed, install the current version: `python3 -I /home/desk/.openinterpreter/skills/osint-tools/scripts/get.py install NAME`, then call `~/.local/bin/NAME`.
-
-Then extract frames for verification with ffmpeg (installed), for example one frame every 2 seconds:
-`ffmpeg -i VIDEO.mp4 -vf fps=1/2 /home/desk/Desktop/frames/%04d.jpg`. Reverse image search and frame
-analysis: see the osint-media-forensics skill.
 
 ## Pitfalls
 
@@ -84,8 +72,6 @@ analysis: see the osint-media-forensics skill.
 - Views and likes change; record `retrieved_at` with them.
 - If a command says the page had no data: the video is removed or private, or YouTube showed a consent or
   bot page. Wait a minute and retry once; then try in Firefox with computer use to see what the page shows.
-- Keep long jobs alive with `setsid nohup ... > /home/desk/Desktop/job.log 2>&1 &`. The runtime refuses
-  `rm -rf`; delete files one by one if needed.
 
 ## Finding hidden endpoints (how get_panel was found)
 

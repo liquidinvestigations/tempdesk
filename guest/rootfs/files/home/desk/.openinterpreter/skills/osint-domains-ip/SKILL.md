@@ -24,10 +24,7 @@ $NET asn AS13335                 # holder and announced prefixes
 $NET history example.org         # first and last Wayback Machine capture (a lower bound on site age)
 $NET urlscan example.org         # public urlscan.io scans: past IPs, titles, screenshots
 $NET urlscan 'ip:203.0.113.5'    # any urlscan query: ip:, asn:, page.title:"...", hash:
-$NET headers https://example.org # ACTIVE: contacts the target. Only when the user accepts that.
 ```
-
-Save output for the record: `$NET rdap example.org > /home/desk/Desktop/case/rdap-example.org.json`.
 
 ## Workflow
 
@@ -67,7 +64,6 @@ services; `urlscan` and `history` are the free partial substitutes.
   not suspicious. Registrar, dates and nameservers remain useful.
 - **ccTLDs.** Many (for example .de) have no public RDAP. `rdap` then says "not found": open the registry's
   web WHOIS in Firefox instead (DENIC for .de, nic.fr, ...). "Not found" can also mean unregistered.
-- **IP geolocation is approximate**, often only the country is right. Never present it as a person's location.
 - **Certificate names are not live hosts.** Confirm with `dns`. Wildcards (`*.example.org`) hide real names.
 - **Dates are UTC.** RDAP `last changed` changes on renewals; do not read it as a change of owner.
 - **Active vs passive.** Only `headers` touches the target. Opening the site in Firefox also does. On a

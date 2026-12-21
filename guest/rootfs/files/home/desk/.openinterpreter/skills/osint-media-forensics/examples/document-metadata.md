@@ -54,7 +54,6 @@ redactions memo.pdf -> "redact_annotations": 0, "pages": [{"page": 1, "chars": 1
 - One `%%EOF` and no incremental updates: the PDF was written once and not edited afterwards.
 - The text layer contains "Redacted name" in plain text. If the rendered page shows a black box over it,
   the redaction failed: render the page (pdf skill) and compare.
-- Time zone and author can identify an office or a person. Handle that as sensitive.
 
 ## notes.md
 

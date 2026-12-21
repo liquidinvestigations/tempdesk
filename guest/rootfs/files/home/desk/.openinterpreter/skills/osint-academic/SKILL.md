@@ -9,8 +9,6 @@ For literature research and for vetting experts and scientific claims. Checked a
 on 2026-12-19.
 
 Script: `python3 -I /home/desk/.openinterpreter/skills/osint-academic/scripts/scholar.py <subcommand> ...`
-Output is JSON with `retrieved_at` and a `source_url` per record. Save it under
-`/home/desk/Desktop/<case>/academic/`.
 
 ## Quick start
 
@@ -43,9 +41,6 @@ one IP; Tor exits are shared too). If it answers 429, use Crossref or Semantic S
 meanwhile and retry OpenAlex later. If the person gave a key (openalex.org/settings/api), run
 `export OPENALEX_API_KEY=...`. Never write keys into files on the
 Desktop.
-
-Full texts: use `open_access_url` from the output, or the publisher page in Firefox. Do not use shadow
-libraries.
 
 ## Vetting an expert
 

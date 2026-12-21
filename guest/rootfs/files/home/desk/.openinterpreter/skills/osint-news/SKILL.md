@@ -18,9 +18,6 @@ python3 -I $NEWS gdelt '"predator spyware"' --mode timelinevol --timespan 3m
 python3 -I $NEWS rss https://feeds.bbci.co.uk/news/world/rss.xml
 ```
 
-All output is JSON with `source_url` per item and `retrieved_at`. Save results you use under
-`/home/desk/Desktop/` (for example `> /home/desk/Desktop/coverage.json`).
-
 Start with `gnews` (best coverage). Use `gdelt` for other languages and countries, for date ranges, and for
 volume/tone timelines. Run several narrow queries rather than one broad one.
 

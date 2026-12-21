@@ -53,7 +53,6 @@ Redirect outputs to `$OSINT_CASE/sources/<name>.json`. `raw` saves into `$OSINT_
 ## Save Page Now (making a capture)
 
 - It is PUBLIC: anyone can see that the page was captured and when. The site sees the Internet Archive fetch it.
-  For sensitive investigations, ask the person before saving pages about the subject.
 - If the page was captured very recently, Wayback returns that existing capture instead of a new one:
   check `capture_timestamp` and cite that.
 - Limits: the same URL at most a few times per day ("already captured 5 times today"), and per-IP rate

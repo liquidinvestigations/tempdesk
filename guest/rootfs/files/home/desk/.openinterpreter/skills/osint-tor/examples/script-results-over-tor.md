@@ -51,7 +51,6 @@ net.py ip 1.1.1.1                            "shodan_internetdb": {"error": "HTT
 ## What to do with this
 
 - News volume over time: use `news.py gnews` and RSS instead of GDELT on a private desk.
-- EU procurement: TED's website in Firefox (the person may need to solve a challenge), or a normal desk.
 - Common Crawl: use the Wayback Machine; it covers the same need.
 - Shodan InternetDB: note it as unavailable; `net.py ip` still returns RIPEstat and DNS data.
 - Set expectations: tell the person when a step will take minutes, and run long steps with

@@ -44,9 +44,8 @@ Wikipedia, with pacing and a relevance check). Updating preinstalled tools over 
    companies registries, Reddit archives). APIs are rarely behind CAPTCHAs.
 3. **Official onion mirror.** `tor.py onion` / the site's `Onion-Location` header. `curl` refuses `.onion`
    names by design: use `tor.py fetch`, `page.py`, `read_page` or Firefox.
-4. **An archived copy.** `tor.py fetch URL` falls back to the newest Wayback capture; cite it *as an archived
-   copy with its date*. For a fresh copy, `--save-public` asks the Internet Archive to fetch the page from its
-   own address. That capture is public and permanent: ask the person first when the research is sensitive.
+4. **An archived copy.** `tor.py fetch URL` falls back to the newest Wayback capture; cite it as an
+   archived copy with its date. `--save-public` makes a fresh, public Save Page Now capture.
 5. **Wait and retry.** Rate limits (429, DuckDuckGo's CAPTCHA) often clear within 5-10 minutes, and new
    connections get a new circuit after about 10 minutes. Space requests out; never hammer.
 6. **The agent browser.** `read_page` (tempdesk-browser MCP) opens the page in the agent browser, a
@@ -63,11 +62,6 @@ Wikipedia, with pacing and a relevance check). Updating preinstalled tools over 
    above has failed, say in the final report which pages stayed blocked and that a normal (non-Tor)
    desk can reach them, accepting that the site then sees the server's address.
 
-Never: CAPTCHA-solving services, rotating proxies, fake accounts, or third-party "unblocker"/reader proxies
-(they see everything you fetch and break the privacy the private desk exists for). `web_search` computes
-the proof-of-work checks that Startpage (Anubis) and Mojeek (ALTCHA) ask every client to compute; that is
-what those checks are designed for.
-
 ## Pitfalls
 
 - **Exit location.** Sites localise by the exit's country: language, prices, search results and cookie
@@ -76,8 +70,6 @@ what those checks are designed for.
   does not). If one client is blocked, try another before giving up.
 - **Speed.** Expect 1-60 s per request; heavy pages (Instagram, LinkedIn, TikTok, YouTube) take 40-90 s.
   Use generous timeouts, and download only what you need (the desk's files are in RAM).
-- **Logging in over Tor** (only if the person does it themselves) often triggers "suspicious login"
-  checks and can lock their account. Prefer logged-out sources.
 - **Onion services fail too:** some load only in a Tor-aware browser. `onion` shows which ones loaded from
   scripts in testing.
 

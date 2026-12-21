@@ -9,14 +9,6 @@ Script: `/home/desk/.openinterpreter/skills/osint-companies/scripts/orgs.py` (Py
 It prints JSON. Every record has `source_url`; every output has `retrieved_at`. Cite those.
 Checked against the live services on 2026-12-19.
 
-Save every output to a file on the Desktop, so the person keeps it:
-
-```bash
-O=/home/desk/.openinterpreter/skills/osint-companies/scripts/orgs.py
-mkdir -p /home/desk/Desktop/case
-python3 -I $O lei "Siemens Aktiengesellschaft" --tree > /home/desk/Desktop/case/lei-siemens.json
-```
-
 ## Commands
 
 | Command | Use for |
@@ -126,12 +118,9 @@ Checked that each opens on 2026-12-19. Some show a captcha or block scripts: use
 - Registry data is self-declared by the company and rarely verified. Owners can hide behind nominees, trusts and
   foreign companies. Dates of filings lag reality by weeks or months.
 - Wikidata and OpenCorporates are secondary: confirm each fact in the primary register or document.
-- Being in the Offshore Leaks database, or being a PEP, is not evidence of wrongdoing. Report it neutrally.
 - Note `retrieved_at` on every finding: registers change; a director today may not have been one then.
 - Respect limits: Companies House 600 requests / 5 min, SEC 10 / second, GLEIF and Wikidata: a few per second.
   The script retries 429/5xx itself. Do not loop thousands of queries.
-- Private desks reach the internet only through Tor. Some sites refuse Tor (403, captcha). Say so to the person;
-  do not try to get around blocks.
 
 ## Verify and cite
 

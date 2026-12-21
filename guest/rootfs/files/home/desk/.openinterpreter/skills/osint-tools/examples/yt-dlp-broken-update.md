@@ -84,6 +84,5 @@ The install took about 3 seconds and 54 MB (uv included).
 
 ## Pitfalls
 
-- Do not "fix" access errors by updating: a bot check or a Tor block looks different (table above).
 - `pip install yt-dlp` into a random venv also works, but `get.py` keeps one known place and cleans the
   cache, which is RAM on a desk.

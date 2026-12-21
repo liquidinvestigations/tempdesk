@@ -55,8 +55,6 @@ with a real project behind them, and write the list into `requirements.txt` in t
   install big frameworks (torch, browsers) without need.
 - **Only official sources.** No random mirrors, paste sites or unknown install scripts. Tell the person
   what you installed and from where, and note tool versions in `notes.md`.
-- **Noisy tools** (maigret, sherlock) send requests to many sites. Fine for public figures and organisations;
-  think twice for private people; report hits as unverified leads.
 
 Tested: every tool was installed with `get.py` and run from a private (Tor-only) desk on 2026-12-19.
 

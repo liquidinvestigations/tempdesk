@@ -11,14 +11,6 @@ Script: `python3 -I /home/desk/.openinterpreter/skills/osint-social-media/script
 Every subcommand prints JSON with `retrieved_at` and a `source_url` per record. Save it:
 `... > /home/desk/Desktop/<case>/social/<platform>-<name>-$(date -u +%Y%m%dT%H%MZ).json`
 
-## Rules (always)
-
-- Never log in to anything with the person's accounts yourself. Never follow, like, reply, DM, join a
-  group, or accept a request. Never create accounts.
-- Logged-in viewing can notify the subject: LinkedIn shows "who viewed your profile"; Facebook/Instagram
-  stories show viewers; Telegram groups show members. Prefer the logged-out methods below.
-- Only collect what the investigation needs. Do not publish private details of bystanders.
-
 ## Quick start
 
 ```bash
@@ -78,15 +70,11 @@ Tested 2026-12-19 from a server IP, logged out. "Browser" = open in Firefox with
   (osint-youtube / video skills) if it is available.
 - **VK**: the API needs an access token; public pages (`vk.com/<name>`) partly render logged out in the
   browser.
-- **Telegram**: channels via `telegram`. Groups and users have no public preview; do not join groups.
-- **All of them**: search engines in the browser (`site:` queries; try DuckDuckGo, Bing, Yandex and Mojeek:
-  their indexes differ). Scripted DuckDuckGo HTML search answered 403 in testing, so do searches in Firefox.
 
 Researcher access (for academics and some NGOs; needs an application, takes weeks): Meta Content Library
 (Facebook + Instagram public content, applications via ICPSR/University of Michigan, for qualifying
 academic and non-profit researchers); TikTok Research API (non-profit academic researchers in the US/EU,
 and some EU researchers under DSA Art. 40); X API (paid tiers); YouTube Researcher Program (academics).
-Mention these when someone needs systematic data; do not pretend to have them.
 
 ## Username search across sites
 

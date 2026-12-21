@@ -218,7 +218,7 @@ def main():
     json.dump({"retrieved_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "query": q, "engine": None,
                "search_url": None, "count": 0, "results": [], "tried": tried,
                "next": "All engines blocked or empty. Wait ~10 minutes (new Tor circuit) and retry, rephrase, or search "
-                       "in Firefox (computer use), where the person can solve a CAPTCHA."}, sys.stdout, indent=1, ensure_ascii=False)
+                       "in Firefox ESR by computer use (desk-browsers examples/02)."}, sys.stdout, indent=1, ensure_ascii=False)
     print()
     return 1
 

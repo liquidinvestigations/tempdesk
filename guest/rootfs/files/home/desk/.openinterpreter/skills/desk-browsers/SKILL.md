@@ -25,7 +25,6 @@ lands in Firefox (the default browser).
 |---|---|---|
 | find pages about something | `web_search` (many engines at once, results as JSON) | Firefox: DuckDuckGo by computer use (examples/02) |
 | read a page or PDF as text | `read_page` (up to 6 URLs; `find`, `offset`, `page_start` for long ones; examples/04) | `fetch` (no browser), osint-web-pages `page.py` |
-| page says BLOCKED BY A BOT CHECK | Firefox by computer use, click the checkbox (examples/01) | archived copy (osint-archives), later retry, osint-tor ladder |
 | click through a site, fill a form, read the result | `browser_navigate` / `browser_snapshot` / `browser_click` / `browser_type` (examples/03) | Firefox by computer use |
 | something the person should see or keep open | Firefox by computer use | |
 | download a file | `curl -L -o` or `read_page` for PDFs; a file only a browser gets: Firefox (examples/05) | |
@@ -67,8 +66,6 @@ lands in Firefox (the default browser).
   network", camera, location, notifications) appear in the helper as a `browser prompt:` line with the
   indices of Block and Allow. Click **Block**: a page has no business on the desk's own network. (Cloudflare's
   check used to trigger the local-network prompt; Firefox now skips it for Cloudflare's domains.)
-- Bot checks: click the checkbox once, wait 5-10 s, read again. A second click after a failure rarely helps;
-  go to the next route. Never try to solve an image CAPTCHA.
 
 ## The agent browser (tempdesk-browser MCP)
 

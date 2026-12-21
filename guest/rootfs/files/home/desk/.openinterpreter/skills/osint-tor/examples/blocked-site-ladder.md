@@ -47,8 +47,6 @@ python3 -I $T fetch https://www.nytimes.com/ --out $OSINT_CASE/sources/nyt-home.
 ```
 rung: null
 tried: [direct: captcha] [onion: error (TLS reset)] [wayback-latest: rate-limited]
-next: "Open it in Firefox (the person can solve a CAPTCHA there), try osint-archives (archive.today), the
-       site's API or another source, wait ~10 minutes for a new Tor circuit, or use a normal desk ..."
 ```
 
 ## Interpretation
@@ -75,8 +73,6 @@ next: "Open it in Firefox (the person can solve a CAPTCHA there), try osint-arch
   DuckDuckGo's anomaly page, CAPTCHA scripts) and reports those instead of "ok".
 - An archived page may contain the site's own CAPTCHA script; `fetch` treats a 200 from the archive as
   content, not as a live challenge.
-- `--save-public` would ask the Internet Archive for a fresh capture. It is public and permanent: ask the
-  person before using it on sensitive research.
 
 ## After the fix (private desk, 2026-12-19, later the same day)
 

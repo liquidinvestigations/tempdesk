@@ -40,16 +40,9 @@ them (the desk is deleted anyway).
 
 ## The network
 
-- A **private desk** sends all traffic through **Tor** (`.onion` addresses work; `curl` refuses them, use
-  Python, `read_page` or Firefox). Expect 1-60 s per request, CAPTCHAs and refusals (Google, GDELT, some registries and
-  publishers block Tor). The osint-tor skill lists what was tested and the ladder of alternatives (official
-  onion, archived copy, API, waiting for a new circuit, the browser with the person). Never try to defeat a
-  CAPTCHA yourself.
 - A **normal desk** uses the server's own internet address, shared by every desk on the server. Some
   services rate-limit or bot-check it (YouTube's player did): back off, cache, and use the alternatives
   in the skills.
-- Either way, the sites you visit see the desk, not the person. They can still see *what* is being
-  looked at: don't touch subjects directly (see the osint-investigation skill).
 - The LLM (you) has an hourly token limit per person. Prefer scripts that return compact JSON over
   screenshots and long page dumps.
 
@@ -57,8 +50,8 @@ them (the desk is deleted anyway).
 
 | Where | What |
 |---|---|
-| `/home/desk/.openinterpreter/skills/osint-investigation/SKILL.md` | **start here for any research task**: method, ethics, opsec, case folders, evidence ledger, report format, index of the other skills |
 | `/home/desk/.openinterpreter/skills/osint-*/` | one skill per source family, each with a SKILL.md and a standard-library script in `scripts/`; osint-tor (blocked sites, Tor) and osint-tools (installing tools) |
+| `/home/desk/.openinterpreter/skills/osint-catalogue/` | the awesome-osint list (1,404 resources) as a catalogue: what loaded from normal and private desks, tested search URLs, install recipes, and the steps for the person; for any source no other skill covers |
 | `osint-web-pages/scripts/search.py` | web search from the shell, over Tor; the `web_search` tool comes first |
 | `/home/desk/.openinterpreter/skills/desk-browsers/` | **read before any browser or computer-use step**: which browser and tool for which job, and full worked flows in `examples/` (Firefox by computer use, the agent browser, `read_page`, bot checks, downloads, screenshots as evidence) |
 | `/home/desk/.openinterpreter/skills/` (others) | the app's own skills: computer-use, browser-control, playwright, pdf, doc, spreadsheets, slides, screenshot, transcribe |

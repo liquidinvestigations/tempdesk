@@ -57,7 +57,6 @@ next: "All engines blocked or empty. Wait ~10 minutes (new Tor circuit) and retr
 - Wait 10 minutes and rerun: DuckDuckGo's CAPTCHA after a burst of searches usually clears.
 - For one site, use the site's own search or sitemap: `page.py links https://citizenlab.ca/` or the
   site's search page through `page.py fetch`.
-- Or search in Firefox with computer use; the person can solve a CAPTCHA there.
 
 ## notes.md
 

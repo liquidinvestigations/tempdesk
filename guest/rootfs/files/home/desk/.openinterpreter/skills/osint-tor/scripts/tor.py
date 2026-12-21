@@ -226,9 +226,9 @@ def cmd_fetch(a):
                 return done("save-page-now", wurl, status, headers, body,
                             {"capture_timestamp": m.group(1), "note": "fresh public capture made by the Internet Archive"})
     out({"rung": None, "url": a.url, "tried": tried, "source_url": a.url,
-         "next": "Open it in Firefox (the person can solve a CAPTCHA there), try osint-archives (archive.today), "
-                 "the site's API or another source, wait ~10 minutes for a new Tor circuit, or use a normal desk "
-                 "if the person accepts that the site sees the server's address."
+         "next": "Open it in Firefox ESR by computer use and click its checkbox (desk-browsers examples/01), "
+                 "try osint-archives (archive.today), the site's API or another source, wait ~10 minutes for a "
+                 "new Tor circuit, or name the page in the report as reachable from a normal desk."
                  + ("" if a.save_public else " Or rerun with --save-public (public Save Page Now capture).")})
     return 1
 
