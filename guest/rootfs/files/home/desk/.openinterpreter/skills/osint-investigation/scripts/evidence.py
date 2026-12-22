@@ -201,7 +201,7 @@ def cmd_init(a):
             with open(p, "w", encoding="utf-8") as f:
                 f.write(tpl.format(title=title, ts=now(), date=now()[:10]))
     out({"retrieved_at": now(), "case": c, "created": created,
-         "next": f"export OSINT_CASE={c}"})
+         "next": f"export OSINT_CASE={c}; tempdesk-show {c}"})
 
 
 def cmd_url(a):

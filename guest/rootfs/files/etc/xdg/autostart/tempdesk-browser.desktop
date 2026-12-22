@@ -1,5 +1,5 @@
 [Desktop Entry]
 Type=Application
 Name=Firefox ESR (tempdesk)
-Exec=/usr/bin/firefox-esr about:blank
+Exec=/usr/local/bin/tempdesk-firefox
 X-XFCE-Autostart-Override=true

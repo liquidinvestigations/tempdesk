@@ -1,0 +1,29 @@
+diff --git a/dist/useStickToBottom.js b/dist/useStickToBottom.js
+index 7d659ed..37f546c 100644
+--- a/dist/useStickToBottom.js
++++ b/dist/useStickToBottom.js
+@@ -254,7 +254,23 @@ export const useStickToBottom = (options = {}) => {
+             /**
+              * When theres a resize difference ignore the resize event.
+              */
+-            if (state.resizeDifference || scrollTop === ignoreScrollToTop) {
++            if (scrollTop === ignoreScrollToTop) {
++                return;
++            }
++            /**
++             * tempdesk patch: while content keeps resizing (a working agent), the
++             * original code ignored every scroll, so a scrollbar drag or a key could
++             * never leave the bottom. A move up that ends above the bottom is the
++             * person's: a shrinking content only clamps the view to the bottom.
++             */
++            if (state.resizeDifference) {
++                const el = scrollRef.current;
++                const aboveBottom = el && scrollTop < el.scrollHeight - el.clientHeight - 2;
++                if (!(scrollTop < lastScrollTop && aboveBottom) || state.animation?.ignoreEscapes) {
++                    return;
++                }
++                setEscapedFromLock(true);
++                setIsAtBottom(false);
+                 return;
+             }
+             if (isSelecting()) {

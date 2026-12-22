@@ -1,6 +1,7 @@
 # tempdesk guest rootfs: Debian 13 + XFCE (XP-like look) + KasmVNC + Firefox ESR + the Interpreter Workstation agent app.
-# Built by guest/rootfs/build.sh, which mounts tmp/guest-dl at /dl (pinned, checked downloads) and
-# tmp/guest-out/cua-driver at /built/cua-driver (guest/cua-driver/build.sh).
+# Built by guest/rootfs/build.sh, which mounts tmp/guest-dl at /dl (pinned, checked downloads),
+# tmp/guest-out/cua-driver at /built/cua-driver (guest/cua-driver/build.sh) and tmp/guest-out/oiw/app.asar at
+# /built/app.asar (guest/oiw/build.sh).
 ARG DEBIAN_IMAGE
 FROM ${DEBIAN_IMAGE}
 ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
@@ -12,7 +13,7 @@ RUN printf 'APT::Install-Recommends "false";\nAPT::Install-Suggests "false";\n' 
       systemd systemd-sysv udev dbus dbus-bin libpam-systemd- iproute2 ca-certificates procps less nano curl xz-utils \
       cryptsetup-bin socat xxd git python3 \
       xfce4-session xfwm4 xfce4-panel xfdesktop4 thunar xfce4-terminal xfce4-settings xfconf \
-      xfce4-whiskermenu-plugin x11-xserver-utils xdotool x11-utils gtk2-engines-pixbuf \
+      xfce4-whiskermenu-plugin x11-xserver-utils xdotool wmctrl x11-utils gtk2-engines-pixbuf \
       fonts-wine fonts-dejavu-core elementary-xfce-icon-theme adwaita-icon-theme librsvg2-common librsvg2-bin \
       firefox-esr
 
@@ -27,11 +28,18 @@ RUN apt-get install -y libreoffice-writer libreoffice-calc libreoffice-impress l
 RUN apt-get install -y /dl/kasmvnc/kasmvncserver_debian_trixie_1.5.2_amd64.deb
 
 # The agent app: Interpreter Workstation (Electron GUI + the Open Interpreter runtime, Apache-2.0) from its pinned
-# .deb, plus its Linux computer-use driver built from source (guest/cua-driver/build.sh), placed where the app
-# looks for it. app-update.yml is removed so the app never downloads an update into the desk's RAM.
+# .deb, with its app.asar replaced by the one guest/oiw/build.sh rebuilds from the same release's source with
+# tempdesk's patches (see that script), plus its Linux computer-use driver built from source
+# (guest/cua-driver/build.sh), placed where the app looks for it. app-update.yml is removed and the patched app
+# makes no update checks, so it never downloads an update into the desk's RAM. bubblewrap: the runtime's
+# command sandbox, from Debian (without it the runtime falls back to a bundled copy and logs an error).
 # The bundled browser-extension relay is hard-linked into the desk user's profile (the app copies it there
 # on first start, which would otherwise put 95 MB in the RAM-backed home of every desk).
-RUN apt-get install -y /dl/oiw/Interpreter-linux-amd64-0.2.281.deb at-spi2-core \
+# OIW_ASAR_SHA256 (from build.sh) makes this layer rebuild when the asar changes: the mount is not in the cache key.
+ARG OIW_ASAR_SHA256
+RUN apt-get install -y /dl/oiw/Interpreter-linux-amd64-0.2.281.deb at-spi2-core bubblewrap \
+ && echo "$OIW_ASAR_SHA256  /built/app.asar" | sha256sum -c - \
+ && install -m 0644 /built/app.asar /opt/Interpreter/resources/app.asar \
  && rm -f /opt/Interpreter/resources/app-update.yml \
  && install -D -m 0755 /built/cua-driver /opt/Interpreter/resources/cua-driver/cua-driver.real \
  && /opt/Interpreter/resources/cua-driver/cua-driver.real --version
@@ -118,8 +126,12 @@ RUN v=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' /opt/Interpreter/resources/b
  && mkdir -p /home/desk/.config/Interpreter/browser-extension-relay \
  && cp -al /opt/Interpreter/resources/browser-extension-relay /home/desk/.config/Interpreter/browser-extension-relay/$v \
  && find /home/desk -path '*/browser-extension-relay/*' -type f -prune -o -exec chown -h desk:desk {} + \
- && chmod 755 /usr/sbin/overlay-init /usr/local/bin/tempdesk-brave \
+ && chmod 755 /usr/sbin/overlay-init /usr/local/bin/tempdesk-brave /usr/local/bin/tempdesk-firefox \
+      /usr/local/bin/tempdesk-show \
  && install -m 0644 /home/desk/.openinterpreter/config.toml /usr/share/tempdesk/agent/openinterpreter-config.toml \
+ && lov=$(libreoffice --version | awk '{print $2}' | cut -d. -f1,2) && echo "LibreOffice $lov" \
+ && sed -i "s/@LO_VERSION@/$lov/" /usr/lib/libreoffice/share/registry/tempdesk.xcd \
+ && ! grep -q @LO_VERSION@ /usr/lib/libreoffice/share/registry/tempdesk.xcd \
  && mkdir -p /etc/tempdesk && : > /etc/tempdesk/kasmpasswd && chmod 644 /etc/tempdesk/kasmpasswd \
  && mkdir -p /overlay /rom \
  && systemctl enable tempdesk-desktop.service tempdesk-identity.service tempdesk-llm-proxy.service tempdesk-logcap.timer serial-getty@ttyS0.service \

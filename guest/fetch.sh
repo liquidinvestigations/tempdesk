@@ -17,6 +17,7 @@ get firecracker "$FIRECRACKER_URL" "$FIRECRACKER_SHA256"
 get kasmvnc    "$KASMVNC_URL"     "$KASMVNC_SHA256"
 get oiw        "$OIW_URL"         "$OIW_SHA256"
 get cua        "$CUA_URL"         "$CUA_SHA256" "$(basename "$CUA_URL").tar.gz"
+get oiw-src    "$OIW_SRC_URL"     "$OIW_SRC_SHA256" "$(basename "$OIW_SRC_URL").tar.gz"
 get xptheme    "$XPTHEME_URL"     "$XPTHEME_SHA256" windows-xp.tar.gz
 get brave      "$BRAVE_URL"         "$BRAVE_SHA256"
 get brave      "$BRAVE_KEYRING_URL" "$BRAVE_KEYRING_SHA256"

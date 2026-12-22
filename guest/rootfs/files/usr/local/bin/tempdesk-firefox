@@ -1,0 +1,30 @@
+#!/bin/sh
+# The person's Firefox at session start (etc/xdg/autostart/tempdesk-browser.desktop): an 800x600 window near the
+# top-right corner, not maximized (Firefox maximizes a new profile on screens up to 1600 px wide), so what opens
+# on the desktop later stays in view. KasmVNC resizes the screen to the person's browser when they connect: the
+# window then moves to the new top-right corner. Once the person moves or resizes it, it stays where they put it.
+W=800 H=600 MARGIN=48
+firefox-esr about:blank &
+i=0
+while :; do
+  id=$(xdotool search --onlyvisible --class firefox-esr 2>/dev/null | head -1)
+  [ -n "$id" ] && break
+  i=$((i + 1)); [ $i -gt 240 ] && exit 0
+  sleep 0.5
+done
+place() {
+  set -- $(xdotool getdisplaygeometry)
+  screen="$1x$2"; x=$(($1 - W - MARGIN)); [ $x -lt 0 ] && x=0
+  wmctrl -i -r "$id" -b remove,maximized_vert,maximized_horz
+  wmctrl -i -r "$id" -e "0,$x,$MARGIN,$W,$H"
+  sleep 1
+  placed=$(xdotool getwindowgeometry "$id" 2>/dev/null | tail -2 | tr -s ' \n' ' ')
+}
+place
+while sleep 2; do
+  now=$(xdotool getwindowgeometry "$id" 2>/dev/null | tail -2 | tr -s ' \n' ' ') || exit 0
+  [ -n "$now" ] || exit 0
+  [ "$now" = "$placed" ] || exit 0  # the person moved or resized it
+  set -- $(xdotool getdisplaygeometry)
+  [ "$1x$2" = "$screen" ] || place
+done

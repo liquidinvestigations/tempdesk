@@ -1,0 +1,565 @@
+diff --git a/agent/components/ComposerArea.tsx b/agent/components/ComposerArea.tsx
+index 4db74eb..955e0df 100644
+--- a/agent/components/ComposerArea.tsx
++++ b/agent/components/ComposerArea.tsx
+@@ -8,7 +8,7 @@
+ 
+ import React, { useState, useEffect, useCallback, useRef, useContext, useImperativeHandle, useSyncExternalStore } from 'react';
+ import { useTranslation } from 'react-i18next';
+-import { BaseTiptapComposer, BaseTiptapComposerRef } from './composer/BaseTiptapComposer';
++import { BaseTiptapComposer, BaseTiptapComposerRef, isComposerControlTarget } from './composer/BaseTiptapComposer';
+ import { SendButtonWithMenu } from './composer/SendButtonWithMenu';
+ import { ButtonWithHoverMenu, type HoverMenuItem } from './composer/ButtonWithHoverMenu';
+ import {
+@@ -3863,6 +3863,10 @@ export const ComposerArea = React.forwardRef<BaseTiptapComposerRef, ComposerArea
+       onDragOver={handleDragOver}
+       onDragLeave={handleDragLeave}
+       onDrop={handleDrop}
++      onClick={(e) => {
++        // tempdesk patch: the whole composer box focuses the text, not only some bands.
++        if (!isComposerControlTarget(e.target, e.currentTarget)) composerRef.current?.focus();
++      }}
+     >
+       <style>{`
+         .oa-composer-surface .oa-main-composer-placeholder {
+diff --git a/agent/components/composer/BaseTiptapComposer.tsx b/agent/components/composer/BaseTiptapComposer.tsx
+index fd51b48..dbe2ada 100644
+--- a/agent/components/composer/BaseTiptapComposer.tsx
++++ b/agent/components/composer/BaseTiptapComposer.tsx
+@@ -438,6 +438,14 @@ function insertTabMention(editor: Editor, mentionData: ComposerTabMentionData) {
+   return true;
+ }
+ 
++// tempdesk patch: a click in the composer that is not on a control or the text focuses the text.
++export function isComposerControlTarget(target: EventTarget | null, container?: Element): boolean {
++  const el = target instanceof Element ? target : null;
++  // Clicks from portals (popovers, menus) bubble through React but are not inside the composer.
++  if (!el || (container && !container.contains(el))) return true;
++  return !!el.closest('button, a, input, textarea, select, [contenteditable="true"], [role="menu"], [role="menuitem"], [role="option"], [role="dialog"], [role="listbox"]');
++}
++
+ export interface BaseTiptapComposerRef {
+   focus: () => void;
+   insertText: (text: string) => void;
+@@ -1395,7 +1403,9 @@ export const BaseTiptapComposer = forwardRef<BaseTiptapComposerRef, BaseTiptapCo
+       setIsFocused(true);
+     }
+ 
+-    if (e.target === e.currentTarget && editor && editable) {
++    // tempdesk patch: the original focused only on clicks on this exact element,
++    // so the padding bands around the text area did nothing.
++    if (editor && editable && !editor.isFocused && !isComposerControlTarget(e.target, e.currentTarget)) {
+       editor.commands.focus('end');
+     }
+   };
+diff --git a/agent/components/prompt-kit/thread-messages.tsx b/agent/components/prompt-kit/thread-messages.tsx
+index d74382c..ea4408f 100644
+--- a/agent/components/prompt-kit/thread-messages.tsx
++++ b/agent/components/prompt-kit/thread-messages.tsx
+@@ -1619,7 +1619,7 @@ export const ThreadMessages: FC<ThreadMessagesProps> = ({
+   providerLabel,
+   suggestionOverlayHeight = 0,
+   onSuggestionOverlayOpacityChange,
+-  chatResizeBehavior = 'smooth',
++  chatResizeBehavior = 'instant', // tempdesk patch: smooth follow fought the virtualizer and slow VNC frames
+ }) => {
+   "use no memo";
+ 
+diff --git a/agent/components/prompt-kit/tool-fallback.tsx b/agent/components/prompt-kit/tool-fallback.tsx
+index c0ee3da..bbf03e3 100644
+--- a/agent/components/prompt-kit/tool-fallback.tsx
++++ b/agent/components/prompt-kit/tool-fallback.tsx
+@@ -1604,6 +1604,20 @@ function hasBody(tc: ToolCallInfo): boolean {
+   return Boolean(tc.output?.trim() || tc.details?.trim());
+ }
+ 
++// tempdesk patch: ids of failed tool calls whose card or group was already opened automatically, per scope.
++const errorAutoOpenedIds = { card: new Set<string>(), group: new Set<string>() };
++
++function errorAutoOpened(scope: 'card' | 'group', id: string): boolean {
++  return errorAutoOpenedIds[scope].has(id);
++}
++
++/** True when one of these failed call ids was not auto-opened yet in this scope; marks them all. */
++function claimErrorAutoOpen(scope: 'card' | 'group', ids: string[]): boolean {
++  const fresh = ids.filter((id) => id && !errorAutoOpenedIds[scope].has(id));
++  for (const id of fresh) errorAutoOpenedIds[scope].add(id);
++  return fresh.length > 0;
++}
++
+ function defaultOpen(tc: ToolCallInfo): boolean {
+   // Tool calls start collapsed. The only auto-expand case is failures —
+   // the user wants the error visible immediately without having to click.
+@@ -2871,7 +2885,9 @@ const ToolCallCardInner: FC<ToolCallCardProps> = ({
+     : 'oa-tool-body-inner';
+   const openable = hasBody(tc);
+   const initialOpen = defaultOpen(tc);
+-  const [open, setOpen] = useState(() => openable && initialOpen);
++  // tempdesk patch: a failed card that was already opened once (then maybe closed) mounts closed.
++  const [open, setOpen] = useState(() => openable && initialOpen
++    && !(tc.state === 'error' && errorAutoOpened('card', tc.id)));
+   const [pendingApproval, setPendingApproval] = useState<QuestionRequest | null>(null);
+   const lastAutoRevealedApprovalIdRef = useRef<string | null>(null);
+ 
+@@ -2882,11 +2898,13 @@ const ToolCallCardInner: FC<ToolCallCardProps> = ({
+     defaultOpen: initialOpen,
+   });
+ 
++  // tempdesk patch: a failed call opens its card once per app session, so the person can close it again
++  // (the list remounts rows on scroll; the ids it already opened are kept outside the component).
+   useEffect(() => {
+-    if (tc.state === 'error' && openable && !open) {
++    if (tc.state === 'error' && openable && claimErrorAutoOpen('card', [tc.id])) {
+       setOpen(true);
+     }
+-  }, [open, openable, tc.state]);
++  }, [openable, tc.id, tc.state]);
+ 
+   useEffect(() => {
+     if (!tc.id || tc.state !== 'loading') {
+@@ -3289,11 +3307,14 @@ export const ToolCallGroup: FC<ToolCallGroupProps> = ({
+     defaultOpen: false,
+   });
+ 
++  // tempdesk patch: a group opens once per failed call and app session, so the person can close it again
++  // (the list remounts rows on scroll; the ids it already opened are kept outside the component).
++  const failedToolCallIds = visible.filter((tc) => tc.state === 'error').map((tc) => tc.id).join('\n');
+   useEffect(() => {
+-    if (groupAggregateState === 'error' && !open) {
++    if (failedToolCallIds && claimErrorAutoOpen('group', failedToolCallIds.split('\n'))) {
+       setOpen(true);
+     }
+-  }, [groupAggregateState, open]);
++  }, [failedToolCallIds]);
+ 
+   useEffect(() => {
+     const fallbackKnownToolCallIds = knownToolCallIds ?? groupToolCallIds;
+diff --git a/electron/autoUpdater.ts b/electron/autoUpdater.ts
+index c0ac93a..769ceed 100644
+--- a/electron/autoUpdater.ts
++++ b/electron/autoUpdater.ts
+@@ -116,7 +116,15 @@ export function installDownloadedUpdate(): boolean {
+   return true;
+ }
+ 
++// tempdesk patch: the desk image pins this build. No app or oo-editors update checks,
++// so nothing connects to the update feeds and nothing downloads into the desk.
++const TEMPDESK_UPDATES_DISABLED: boolean = true;
++
+ export async function checkForUpdatesManually(): Promise<boolean> {
++  if (TEMPDESK_UPDATES_DISABLED) {
++    emitUpdateError('This build is pinned by the desk image and does not update itself.');
++    return false;
++  }
+   if (!app.isPackaged) {
+     emitUpdateError('Update checks are unavailable in development mode.');
+     return false;
+@@ -152,6 +160,11 @@ export function initAutoUpdater() {
+   const channel = isInternal ? 'internal' : 'production';
+   console.log(`[Auto-Updater] Initializing for ${channel} channel, version ${app.getVersion()}`);
+ 
++  if (TEMPDESK_UPDATES_DISABLED) {
++    console.log('[Auto-Updater] Disabled in this build (tempdesk)');
++    return;
++  }
++
+   if (!isTest) {
+     // oo-editors updates run in dev and packaged app runs, but test startup must
+     // stay deterministic and avoid background downloads during fixture setup.
+diff --git a/server/linuxThumbnails.ts b/server/linuxThumbnails.ts
+new file mode 100644
+index 0000000..cb29612
+--- /dev/null
++++ b/server/linuxThumbnails.ts
+@@ -0,0 +1,299 @@
++/**
++ * tempdesk patch: file previews on Linux.
++ *
++ * Upstream makes previews only with macOS Quick Look and the Windows shell, so
++ * on Linux every file card showed a blank icon. This module makes a preview
++ * image with the tools of a Debian desktop:
++ * - PDF: first page with pdftoppm (poppler-utils)
++ * - Office and OpenDocument files: first page, sheet or slide with headless LibreOffice
++ * - video: one frame with ffmpeg; audio: the waveform with ffmpeg
++ * - images that Electron cannot decode (WebP, GIF, TIFF, ...): ffmpeg
++ * - text (Markdown, code, CSV, JSON, logs): the first lines in gray behind the
++ *   file extension and MIME type
++ * - any other file: the file extension and MIME type
++ * The MIME type comes from the shared-mime-info database (/usr/share/mime/globs2).
++ */
++
++import * as fs from 'fs';
++import * as os from 'os';
++import * as path from 'path';
++import { execFile } from 'child_process';
++
++type NativeImageModule = typeof Electron.nativeImage | null;
++
++export interface LinuxPreview {
++  dataUrl: string;
++  width: number;
++  height: number;
++  kind: 'preview';
++}
++
++// The file cards are 240 x 148 CSS px (object-cover, top): render at twice that.
++const CARD_W = 480;
++const CARD_H = 296;
++
++const OFFICE_EXTS = new Set([
++  '.doc', '.docx', '.docm', '.dot', '.dotx', '.odt', '.ott', '.fodt', '.rtf', '.wpd', '.pages',
++  '.xls', '.xlsx', '.xlsm', '.xlsb', '.ods', '.ots', '.fods', '.numbers',
++  '.ppt', '.pptx', '.pptm', '.pps', '.ppsx', '.odp', '.otp', '.fodp', '.key',
++  '.odg', '.otg', '.fodg', '.vsd', '.vsdx', '.pub',
++]);
++const VIDEO_EXTS = new Set(['.mov', '.mp4', '.avi', '.mkv', '.wmv', '.flv', '.webm', '.m4v', '.mpg', '.mpeg', '.3gp', '.ts', '.ogv']);
++const AUDIO_EXTS = new Set(['.mp3', '.wav', '.flac', '.ogg', '.oga', '.opus', '.m4a', '.aac', '.wma', '.aiff', '.aif', '.amr']);
++const FFMPEG_IMAGE_EXTS = new Set(['.webp', '.gif', '.bmp', '.tif', '.tiff', '.ico', '.heic', '.heif', '.avif', '.jxl', '.tga', '.ppm', '.pgm', '.pbm']);
++const TEXT_MIMES = new Set([
++  'application/json', 'application/xml', 'application/javascript', 'application/x-shellscript',
++  'application/toml', 'application/x-yaml', 'application/yaml', 'application/sql', 'application/x-php',
++  'application/x-perl', 'application/x-ruby', 'application/x-python', 'application/ld+json',
++  'application/x-subrip', 'application/x-desktop', 'application/x-ipynb+json', 'image/svg+xml',
++]);
++
++let globs: Map<string, string> | null = null;
++
++function loadGlobs(): Map<string, string> {
++  if (globs) return globs;
++  globs = new Map();
++  try {
++    // Lines are "weight:mime:glob", highest weight first: keep the first mime per extension.
++    for (const line of fs.readFileSync('/usr/share/mime/globs2', 'utf-8').split('\n')) {
++      if (!line || line.startsWith('#')) continue;
++      const [, mime, glob] = line.split(':');
++      if (!mime || !glob || !glob.startsWith('*.') || /[*?[\]]/.test(glob.slice(2))) continue;
++      const ext = glob.slice(1).toLowerCase();
++      if (!globs.has(ext)) globs.set(ext, mime);
++    }
++  } catch {
++    // No shared-mime-info: the content sniff below still tells text from binary.
++  }
++  return globs;
++}
++
++function looksLikeText(head: Buffer): boolean {
++  if (head.includes(0)) return false;
++  try {
++    new TextDecoder('utf-8', { fatal: true }).decode(head.subarray(0, Math.max(0, head.length - 4)));
++    return true;
++  } catch {
++    return false;
++  }
++}
++
++function readHead(filePath: string, bytes: number): Buffer {
++  const fd = fs.openSync(filePath, 'r');
++  try {
++    const buf = Buffer.alloc(bytes);
++    const n = fs.readSync(fd, buf, 0, bytes, 0);
++    return buf.subarray(0, n);
++  } finally {
++    fs.closeSync(fd);
++  }
++}
++
++export function detectMime(filePath: string, head: Buffer): string {
++  const ext = path.extname(filePath).toLowerCase();
++  const known = ext ? loadGlobs().get(ext) : undefined;
++  if (known) return known;
++  return looksLikeText(head) ? 'text/plain' : 'application/octet-stream';
++}
++
++function isTextMime(mime: string): boolean {
++  return mime.startsWith('text/') || TEXT_MIMES.has(mime) || mime.endsWith('+json') || mime.endsWith('+xml');
++}
++
++function run(cmd: string, args: string[], timeoutMs: number): Promise<void> {
++  return new Promise((resolve, reject) => {
++    // cwd: LibreOffice's soffice script changes back to the caller's directory and fails when it cannot
++    // enter it (an app started from /root, for example).
++    execFile(cmd, args, { cwd: os.tmpdir(), timeout: timeoutMs, killSignal: 'SIGKILL', maxBuffer: 1024 * 1024 }, (error) => (
++      error ? reject(error) : resolve()
++    ));
++  });
++}
++
++// One LibreOffice conversion at a time: each one starts a whole office process.
++let officeQueue: Promise<unknown> = Promise.resolve();
++function serialOffice<T>(fn: () => Promise<T>): Promise<T> {
++  const next = officeQueue.then(fn, fn);
++  officeQueue = next.catch(() => undefined);
++  return next;
++}
++
++async function withTempDir<T>(fn: (dir: string) => Promise<T>): Promise<T> {
++  const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'interpreter-thumb-'));
++  try {
++    return await fn(dir);
++  } finally {
++    fs.promises.rm(dir, { recursive: true, force: true }).catch(() => {});
++  }
++}
++
++function pngToPreview(png: Buffer, nativeImage: NativeImageModule): LinuxPreview | null {
++  if (!png.length) return null;
++  if (nativeImage) {
++    const img = nativeImage.createFromBuffer(png);
++    if (img.isEmpty()) return null;
++    const { width } = img.getSize();
++    const scaled = width > CARD_W ? img.resize({ width: CARD_W, quality: 'good' }) : img;
++    const size = scaled.getSize();
++    return { dataUrl: scaled.toDataURL(), width: size.width, height: size.height, kind: 'preview' };
++  }
++  return { dataUrl: `data:image/png;base64,${png.toString('base64')}`, width: CARD_W, height: CARD_H, kind: 'preview' };
++}
++
++function escapeXml(text: string): string {
++  return text.replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c] as string))
++    // Control characters are not allowed in XML.
++    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
++}
++
++function extensionLabel(filePath: string, mime: string): string {
++  const ext = path.extname(filePath).slice(1);
++  if (ext && ext.length <= 8) return ext.toUpperCase();
++  const sub = mime.split('/')[1] ?? '';
++  return (sub.replace(/^x-/, '').split(/[.+-]/)[0] || 'FILE').slice(0, 8).toUpperCase();
++}
++
++/** Splits a long MIME type after a separator into lines of at most `width` characters (at most two lines). */
++function mimeLines(mime: string, width: number): string[] {
++  if (mime.length <= width) return [mime];
++  let cut = -1;
++  for (let i = Math.min(width, mime.length - 1); i > width / 3; i -= 1) {
++    if ('/.-+'.includes(mime[i - 1] ?? '')) { cut = i; break; }
++  }
++  if (cut < 0) cut = width;
++  const rest = mime.slice(cut);
++  return [mime.slice(0, cut), rest.length > width ? `${rest.slice(0, width - 1)}…` : rest];
++}
++
++/** A card: optional background (text lines or an image), then the extension and the MIME type. */
++function typeCard(filePath: string, mime: string, background: string): LinuxPreview {
++  const label = escapeXml(extensionLabel(filePath, mime));
++  const fontSize = label.length <= 4 ? 64 : label.length <= 6 ? 52 : 40;
++  const long = mime.length > 30;
++  const lines = mimeLines(mime, long ? 44 : 30);
++  const mimeSize = long ? 14 : 17;
++  const boxW = long ? 440 : 300;
++  const boxH = 112 + (lines.length - 1) * 18;
++  const mimeText = lines.map((line, i) => (
++    `<text x="${CARD_W / 2}" y="${CARD_H / 2 + 36 + i * 18}" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, sans-serif" font-size="${mimeSize}" fill="#6e6e6a">${escapeXml(line)}</text>`
++  )).join('');
++  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_W}" height="${CARD_H}" viewBox="0 0 ${CARD_W} ${CARD_H}">`
++    + `<rect width="${CARD_W}" height="${CARD_H}" fill="#f4f4f2"/>`
++    + background
++    + `<rect x="${CARD_W / 2 - boxW / 2}" y="${CARD_H / 2 - 62}" width="${boxW}" height="${boxH}" rx="14" fill="#f4f4f2" fill-opacity="0.82"/>`
++    + `<text x="${CARD_W / 2}" y="${CARD_H / 2 + 8}" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, sans-serif" font-size="${fontSize}" font-weight="700" fill="#4b4b48">${label}</text>`
++    + mimeText
++    + '</svg>';
++  return {
++    dataUrl: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`,
++    width: CARD_W,
++    height: CARD_H,
++    kind: 'preview',
++  };
++}
++
++function textBackground(head: Buffer): string {
++  const lines = head.toString('utf-8').replace(/\r/g, '').replace(/\t/g, '    ').split('\n').slice(0, 17);
++  return lines.map((line, i) => (
++    `<text x="16" y="${24 + i * 17}" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="13" fill="#b4b4af" xml:space="preserve">${escapeXml(line.slice(0, 64))}</text>`
++  )).join('');
++}
++
++async function pdfPreview(filePath: string, nativeImage: NativeImageModule): Promise<LinuxPreview | null> {
++  return withTempDir(async (dir) => {
++    const prefix = path.join(dir, 'page');
++    await run('pdftoppm', ['-png', '-singlefile', '-f', '1', '-l', '1', '-scale-to', String(CARD_W), filePath, prefix], 20000);
++    return pngToPreview(await fs.promises.readFile(`${prefix}.png`), nativeImage);
++  });
++}
++
++async function officePreview(filePath: string, nativeImage: NativeImageModule): Promise<LinuxPreview | null> {
++  return serialOffice(() => withTempDir(async (dir) => {
++    // A separate profile, so the conversion neither waits for nor disturbs the person's open LibreOffice.
++    const profile = path.join(os.tmpdir(), 'interpreter-thumb-libreoffice-profile');
++    // Copy under a plain name: LibreOffice names the output after the input.
++    const input = path.join(dir, `in${path.extname(filePath).toLowerCase()}`);
++    await fs.promises.copyFile(filePath, input);
++    await run('soffice', [
++      `-env:UserInstallation=file://${profile}`, '--headless', '--norestore', '--nologo', '--nolockcheck',
++      '--convert-to', 'png', '--outdir', dir, input,
++    ], 60000);
++    return pngToPreview(await fs.promises.readFile(path.join(dir, 'in.png')), nativeImage);
++  }));
++}
++
++async function ffmpegFrame(filePath: string, nativeImage: NativeImageModule, seek: string | null): Promise<LinuxPreview | null> {
++  return withTempDir(async (dir) => {
++    const out = path.join(dir, 'frame.png');
++    const args = ['-v', 'error', '-nostdin'];
++    if (seek) args.push('-ss', seek);
++    args.push('-i', filePath, '-frames:v', '1', '-vf', `scale='min(${CARD_W},iw)':-2`, '-y', out);
++    await run('ffmpeg', args, 30000);
++    return pngToPreview(await fs.promises.readFile(out), nativeImage);
++  });
++}
++
++async function videoPreview(filePath: string, nativeImage: NativeImageModule): Promise<LinuxPreview | null> {
++  // One second in skips black first frames; short clips have no frame there.
++  try {
++    const frame = await ffmpegFrame(filePath, nativeImage, '1');
++    if (frame) return frame;
++  } catch {
++    // fall through
++  }
++  return ffmpegFrame(filePath, nativeImage, null);
++}
++
++async function audioPreview(filePath: string, mime: string): Promise<LinuxPreview> {
++  try {
++    const wave = await withTempDir(async (dir) => {
++      const out = path.join(dir, 'wave.png');
++      await run('ffmpeg', ['-v', 'error', '-nostdin', '-i', filePath, '-filter_complex',
++        `showwavespic=s=${CARD_W}x${CARD_H}:colors=0xc8c8c3`, '-frames:v', '1', '-y', out], 30000);
++      return fs.promises.readFile(out);
++    });
++    const image = `<image href="data:image/png;base64,${wave.toString('base64')}" x="0" y="0" width="${CARD_W}" height="${CARD_H}"/>`;
++    return typeCard(filePath, mime, image);
++  } catch {
++    return typeCard(filePath, mime, '');
++  }
++}
++
++/** A preview for any file on Linux, or null when the file cannot be read. */
++export async function generateLinuxPreview(filePath: string, nativeImage: NativeImageModule): Promise<LinuxPreview | null> {
++  const ext = path.extname(filePath).toLowerCase();
++  let head: Buffer;
++  try {
++    head = readHead(filePath, 4096);
++  } catch {
++    return null;
++  }
++  const mime = detectMime(filePath, head);
++
++  const attempt = async (fn: () => Promise<LinuxPreview | null>): Promise<LinuxPreview | null> => {
++    try {
++      return await fn();
++    } catch {
++      return null;
++    }
++  };
++
++  let preview: LinuxPreview | null = null;
++  if (ext === '.pdf' || mime === 'application/pdf') {
++    preview = await attempt(() => pdfPreview(filePath, nativeImage));
++  } else if (OFFICE_EXTS.has(ext)) {
++    preview = await attempt(() => officePreview(filePath, nativeImage));
++  } else if (VIDEO_EXTS.has(ext) || mime.startsWith('video/')) {
++    preview = await attempt(() => videoPreview(filePath, nativeImage));
++  } else if (AUDIO_EXTS.has(ext) || mime.startsWith('audio/')) {
++    return audioPreview(filePath, mime);
++  } else if (FFMPEG_IMAGE_EXTS.has(ext)) {
++    preview = await attempt(() => ffmpegFrame(filePath, nativeImage, null));
++  }
++  if (preview) return preview;
++
++  if (isTextMime(mime) || (mime === 'application/octet-stream' && looksLikeText(head))) {
++    return typeCard(filePath, mime, textBackground(head));
++  }
++  return typeCard(filePath, mime, '');
++}
+diff --git a/server/thumbnailService.ts b/server/thumbnailService.ts
+index 0a433dd..25c07e0 100644
+--- a/server/thumbnailService.ts
++++ b/server/thumbnailService.ts
+@@ -17,6 +17,7 @@ import { exec } from 'child_process';
+ import { promisify } from 'util';
+ import { LRUCache } from 'lru-cache';
+ import type { FileThumbnailData, FileThumbnailKind } from '../shared/types/fileThumbnail';
++import { generateLinuxPreview } from './linuxThumbnails';
+ 
+ const execAsync = promisify(exec);
+ 
+@@ -108,7 +109,8 @@ class ThumbnailService {
+   private readonly CACHE_MAX_AGE_MS = 30 * 60 * 1000; // 30 minutes - show cached immediately, refresh on next view if stale
+ 
+   // Pause flag - enabled on non-macOS platforms where qlmanage isn't available
+-  public paused = process.platform !== 'darwin';
++  // tempdesk patch: Linux makes previews with generateLinuxPreview (linuxThumbnails.ts).
++  public paused = process.platform !== 'darwin' && process.platform !== 'linux';
+ 
+   constructor() {
+     // Set disk cache directory - use Electron userData in Electron mode, /tmp in sidecar mode
+@@ -223,6 +225,13 @@ class ThumbnailService {
+       }
+     }
+ 
++    if (process.platform === 'linux') {
++      const linuxPreview = await generateLinuxPreview(filePath, electronNativeImage);
++      if (linuxPreview) {
++        return linuxPreview;
++      }
++    }
++
+     const icon = await electronApp!.getFileIcon(filePath, { size: 'normal' });
+     const dataUrl = icon.toDataURL();
+     const { width, height } = icon.getSize();
+@@ -642,6 +651,16 @@ class ThumbnailService {
+         }
+       }
+ 
++      if (process.platform === 'linux') {
++        const linuxPreview = await generateLinuxPreview(filePath, electronNativeImage);
++        if (linuxPreview) {
++          const entry = { ...linuxPreview, mtime: currentMtime };
++          this.cache.set(cacheKey, entry);
++          this.writeDiskCache(filePath, size, entry);
++          return linuxPreview;
++        }
++      }
++
+       // Fall back to file icon
+       const iconUrl = await this.getFileIcon(filePath);
+       const result = { dataUrl: iconUrl || TRANSPARENT_PIXEL, width: 32, height: 32, kind: 'icon' as const };
+diff --git a/src/hooks/use-chat-reducer.ts b/src/hooks/use-chat-reducer.ts
+index 6f9ea02..d0e99d2 100644
+--- a/src/hooks/use-chat-reducer.ts
++++ b/src/hooks/use-chat-reducer.ts
+@@ -148,9 +148,11 @@ function commitDraft(
+   const committedDraft = hasToolCalls(state.draft)
+     ? endDraftToolCallSpans(state.draft, Date.now())
+     : state.draft;
++  // tempdesk patch: never append a second message with an id already shown.
++  const alreadyShown = state.messages.some((message) => message.id === committedDraft.id);
+   return {
+     ...state,
+-    messages: [...state.messages, { ...committedDraft }],
++    messages: alreadyShown ? state.messages : [...state.messages, { ...committedDraft }],
+     draft: {
+       id: generateId(),
+       role: "assistant",
+diff --git a/src/hooks/use-chat.ts b/src/hooks/use-chat.ts
+index 8b9cd22..04f9af7 100644
+--- a/src/hooks/use-chat.ts
++++ b/src/hooks/use-chat.ts
+@@ -1604,8 +1604,16 @@ export function useChat(
+         // order after the current tail, so turns joined from several older
+         // pages land in server order, newest last, without duplicates.
+         const turns = joinReconciledPages(pages, known);
++        // tempdesk patch: the live stream already shows the in-progress turn
++        // (draft plus messages committed from it). Merging that turn's history
++        // copy too showed every completed item twice until the turn ended.
++        const liveTurnId = stateRef.current.draft?.serverMessageId;
++        const streamingLiveTurn = Boolean(liveTurnId)
++          && newest.thread.status?.type === 'active'
++          && findInProgressTurnId(newest.thread) === liveTurnId;
+         const refreshed = mapThreadToChatMessages({ ...newest.thread, turns }).filter(
+-          (message) => !isHiddenRuntimeContinuationMessage(message),
++          (message) => !isHiddenRuntimeContinuationMessage(message)
++            && !(streamingLiveTurn && message.serverMessageId === liveTurnId),
+         );
+         let nextMessages: ChatMessage[];
+         if (connected) {

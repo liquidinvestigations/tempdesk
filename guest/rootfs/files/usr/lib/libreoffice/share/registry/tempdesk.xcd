@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- tempdesk: LibreOffice never connects by itself. No update or extension-update checks, no usage data, no
-     crash reports, no tip-of-the-day or "what's new" pages. configmgr loads every .xcd here. -->
+<!-- tempdesk: LibreOffice never connects by itself and opens straight to the work. No update or extension-update
+     checks, no usage data, no crash reports, no tip-of-the-day, no welcome / "what's new" dialog, no infobars
+     (what's new, donate, get involved, missing hyphenation), no "keep current format?" question when saving
+     Word or Excel files. configmgr loads every .xcd here. -->
 <oor:data xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:oor="http://openoffice.org/2001/registry">
  <dependency file="main"/>
  <oor:component-data oor:package="org.openoffice.Office" oor:name="Jobs">
@@ -20,6 +22,11 @@
    <prop oor:name="ShowTipOfTheDay" oor:op="fuse"><value>false</value></prop>
    <prop oor:name="FirstRun" oor:op="fuse"><value>false</value></prop>
   </node>
+  <node oor:name="Save">
+   <node oor:name="Document">
+    <prop oor:name="WarnAlienFormat" oor:op="fuse"><value>false</value></prop>
+   </node>
+  </node>
   <node oor:name="Security">
    <node oor:name="Scripting">
     <prop oor:name="MacroSecurityLevel" oor:op="fuse"><value>3</value></prop>
@@ -30,6 +37,18 @@
   <node oor:name="Product">
    <prop oor:name="LastTimeDonateShown" oor:op="fuse"><value>9999999999</value></prop>
    <prop oor:name="LastTimeGetInvolvedShown" oor:op="fuse"><value>9999999999</value></prop>
+   <prop oor:name="WhatsNewDialog" oor:op="fuse"><value>false</value></prop>
+   <!-- The installed major.minor version (filled in by the Containerfile): with it unset, a new profile counts
+        as a first start and LibreOffice shows its "Welcome" dialog, whatever WhatsNewDialog says. -->
+   <prop oor:name="ooSetupLastVersion" oor:op="fuse"><value>@LO_VERSION@</value></prop>
+  </node>
+ </oor:component-data>
+ <oor:component-data oor:package="org.openoffice.Office.UI" oor:name="Infobar">
+  <node oor:name="Enabled">
+   <prop oor:name="WhatsNew" oor:op="fuse"><value>false</value></prop>
+   <prop oor:name="Donate" oor:op="fuse"><value>false</value></prop>
+   <prop oor:name="GetInvolved" oor:op="fuse"><value>false</value></prop>
+   <prop oor:name="HyphenationMissing" oor:op="fuse"><value>false</value></prop>
   </node>
  </oor:component-data>
 </oor:data>

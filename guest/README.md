@@ -12,12 +12,13 @@ identity, swap key and LLM key after the restore. What is in it and why:
 | [versions.env](versions.env), [fetch.sh](fetch.sh) | every pinned download with its sha256, and the script that fetches and checks them into `tmp/guest-dl/` |
 | [kernel/](kernel/) | Linux longterm with Firecracker's CI config plus [tempdesk.config](kernel/tempdesk.config) |
 | [cua-driver/](cua-driver/) | builds the agent app's Linux computer-use driver from source; [cua-driver-wrapper](cua-driver/cua-driver-wrapper) adapts it to the app |
+| [oiw/](oiw/) | rebuilds the agent app's renderer and main bundles from the release's source with tempdesk's patches ([tempdesk.patch](oiw/tempdesk.patch): no doubled chat items, failed tool groups that close, chat scroll, composer focus, no update checks, file previews on Linux) and puts them into the release's app.asar ([build.sh](oiw/build.sh) lists them) |
 | [rootfs/](rootfs/) | the [Containerfile](rootfs/Containerfile) and the files it adds ([rootfs/files/](rootfs/files/)): read-only root with a RAM overlay, the session, browser and LibreOffice policies, the per-clone identity agent, the LLM proxy |
 | [rootfs/files/home/desk/.openinterpreter/skills/](rootfs/files/home/desk/.openinterpreter/skills/) | the agent's OSINT skill pack: `osint-investigation` (method, ethics, evidence ledger) is the entry point; each other skill has a SKILL.md and standard-library Python scripts, checked against the live services directly and from a private desk over Tor; `osint-tools` installs extra tools with checksums |
 | [xp-look/](xp-look/) | the theme, panel, wallpaper and logo |
 
-Build (podman, no root): `guest/fetch.sh`, then `desks/guest-push.sh`, which builds the kernel, the driver
-and the rootfs in a clean worktree and pushes them as `registry.DOMAIN/tempdesk/guest:g<commit>`.
+Build (podman, no root): `guest/fetch.sh`, then `desks/guest-push.sh`, which builds the kernel, the driver,
+the patched agent app and the rootfs in a clean worktree and pushes them as `registry.DOMAIN/tempdesk/guest:g<commit>`.
 
 **Licenses of bundled software.** The image contains:
 

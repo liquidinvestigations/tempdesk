@@ -1,0 +1,18 @@
+#!/bin/sh
+# tempdesk-show DIR: shows a folder to the person in the desktop's file manager (Thunar). Raises the folder's
+# window when one is already open, else opens a new one. Returns at once; prints what it did.
+set -eu
+[ $# -eq 1 ] && [ -d "$1" ] || { echo "usage: tempdesk-show DIR (an existing folder)" >&2; exit 1; }
+dir=$(cd "$1" && pwd)
+export DISPLAY="${DISPLAY:-:1}"
+name=$(basename "$dir")
+# Thunar titles its windows "<folder name> - Thunar".
+for w in $(xdotool search --onlyvisible --class thunar 2>/dev/null); do
+  if [ "$(xdotool getwindowname "$w" 2>/dev/null)" = "$name - Thunar" ]; then
+    xdotool windowactivate "$w" 2>/dev/null || xdotool windowraise "$w"
+    echo "shown: $dir (window raised)"
+    exit 0
+  fi
+done
+setsid -f thunar "$dir" >/dev/null 2>&1 </dev/null
+echo "shown: $dir (window opened)"

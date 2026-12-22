@@ -10,6 +10,9 @@
     <property name="FontName" type="string" value="Tahoma 9"/>
     <property name="MonospaceFontName" type="string" value="DejaVu Sans Mono 10"/>
     <property name="CursorThemeName" type="string" value="Adwaita"/>
+    <!-- No animations in GTK apps (Thunar, LibreOffice, the panel). The agent app gets the same through
+         its own flag (usr/local/bin/tempdesk-agent): Chromium ignores this setting. -->
+    <property name="EnableAnimations" type="bool" value="false"/>
   </property>
   <property name="Xft" type="empty">
     <property name="Antialias" type="int" value="1"/>

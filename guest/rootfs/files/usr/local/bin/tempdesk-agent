@@ -18,7 +18,9 @@ export CODEX_INTERNAL_APP_SERVER_REMOTE_CONTROL_DISABLED=1
 # shipped file back and start the app once more (measured: the second start keeps the profile).
 cfg=/home/desk/.openinterpreter/config.toml
 shipped=/usr/share/tempdesk/agent/openinterpreter-config.toml
-/opt/Interpreter/interpreter &
+# --force-prefers-reduced-motion: the app drops its height animations, which also made its chat jump. Chromium
+# on Linux does not take this from the desktop's animation setting (measured: Brave reports false either way).
+/opt/Interpreter/interpreter --force-prefers-reduced-motion &
 pid=$!
 i=0
 while [ $i -lt 45 ] && kill -0 $pid 2>/dev/null; do
@@ -27,7 +29,7 @@ while [ $i -lt 45 ] && kill -0 $pid 2>/dev/null; do
     echo "tempdesk-agent: the model profile was dropped from $cfg; restoring it and restarting the app" >&2
     kill $pid 2>/dev/null; sleep 3; pkill -f '^/opt/Interpreter/' 2>/dev/null; sleep 1
     cp "$shipped" "$cfg"
-    exec /opt/Interpreter/interpreter
+    exec /opt/Interpreter/interpreter --force-prefers-reduced-motion
   fi
 done
 wait $pid

@@ -13,6 +13,7 @@ Checked against the live services on 2026-12-19.
 ```bash
 python3 -I /home/desk/.openinterpreter/skills/osint-investigation/scripts/evidence.py init "short topic"
 export OSINT_CASE=/home/desk/Desktop/short-topic      # the path it printed
+tempdesk-show "$OSINT_CASE"                           # opens the folder in the file manager for the person
 ```
 
 One folder per task, on the Desktop, lowercase-hyphenated (`greek-predator-spyware/`):
